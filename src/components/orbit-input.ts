@@ -49,7 +49,7 @@ export function bindOrbitInput(host: HTMLElement, flow: ReactFlowInstance, minZo
     const delta = Math.atan2(Math.sin(sample.angle - previous), Math.cos(sample.angle - previous));
     previous = sample.angle; turn += delta;
     const ratio = sample.length / start.length;
-    if (mode === 'pending' || (mode === 'viewport' && Math.abs(turn) > Math.PI/24 && Math.abs(Math.log(ratio)) < .08)) {
+    if (mode === 'pending') {
       if (Math.abs(turn) >= Math.PI / 45) {
         if (mode === 'viewport') {cancelAnimationFrame(frame); applyViewport(); endViewport(anchor,false);}
         mode = 'orbit';
@@ -121,17 +121,37 @@ export function bindOrbitInput(host: HTMLElement, flow: ReactFlowInstance, minZo
     if (name === 'gesturechange' && native) move({x,y,angle:(e.rotation||0)*Math.PI/180,length:e.scale||1});
     if (name === 'gestureend' && native) end();
   }, options);
+  let wheelMode: 'orbit' | 'zoom' | null = null;
+  let wheelFrame = 0, wheelDelta = 0;
+  let wheelPoint = {x:0,y:0};
+  function flushWheel(){
+    wheelFrame=0;
+    const delta=wheelDelta;wheelDelta=0;
+    if(wheelMode==='orbit')rotate(delta*.003);
+    else {
+      moving();
+      const current=flow.getViewport();
+      const zoom=Math.min(maxZoom,Math.max(minZoom,current.zoom*Math.exp(-delta*.002)));
+      void flow.setViewport(zoomAround(current,zoom,wheelPoint));
+    }
+  }
   host.addEventListener('wheel', e => {
     if (!overGraph(e)) return;
-    if (native) {consume(e); return;}
-    // Chromium exposes trackpad scroll deltas but no physical twist angle.
-    // Keep pinch (Ctrl+wheel) and vertical wheel zoom with React Flow.
-    if (e.ctrlKey || e.metaKey || !e.deltaX || Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
     consume(e);
-    const unit = e.deltaMode===1 ? 16 : e.deltaMode===2 ? host.clientWidth : 1;
-    rotate(e.deltaX * unit * .007);
+    if(native)return;
+    wheelMode ??= !e.ctrlKey&&!e.metaKey&&Math.abs(e.deltaX)>Math.abs(e.deltaY)*1.5?'orbit':'zoom';
+    const unit=e.deltaMode===1?16:e.deltaMode===2?host.clientHeight:1;
+    const raw=(wheelMode==='orbit'?e.deltaX:e.deltaY)*unit;
+    wheelDelta+=Math.max(-100,Math.min(100,raw));
+    const box=host.getBoundingClientRect();
+    wheelPoint={x:e.clientX-box.left,y:e.clientY-box.top};
+    if(!wheelFrame)wheelFrame=requestAnimationFrame(flushWheel);
     clearTimeout(wheelEnd);
-    wheelEnd=setTimeout(finish,120);
+    wheelEnd=setTimeout(()=>{
+      cancelAnimationFrame(wheelFrame);flushWheel();
+      if(wheelMode==='orbit')finish();else endViewport(wheelPoint,false);
+      wheelMode=null;
+    },160);
   }, options);
   host.addEventListener('pointerdown', e => {
     if (e.pointerType !== 'mouse' || !e.altKey || e.button !== 0 || !(e.target instanceof Element) || !e.target.closest('.react-flow__pane') || e.target.closest('.react-flow__node')) return;
@@ -145,5 +165,5 @@ export function bindOrbitInput(host: HTMLElement, flow: ReactFlowInstance, minZo
   host.addEventListener('pointerup', endMouse, options);
   host.addEventListener('lostpointercapture', endMouse, options);
   host.addEventListener('click', e => {if (performance.now()<suppressClickUntil && overGraph(e)) consume(e);}, options);
-  return () => {clearTimeout(wheelEnd); abort.abort(); cancelAnimationFrame(frame);};
+  return () => {clearTimeout(wheelEnd); abort.abort(); cancelAnimationFrame(frame); cancelAnimationFrame(wheelFrame);};
 }

@@ -136,7 +136,7 @@ export default function GraphCanvas({nodes:incoming=[],active=true,orbitAngle,on
    ()=>{stopSnap();interruptDrag();},
    (point,snap)=>{
     pinching.current=false;
-    if(snap)moveToStop(point);
+    // Preserve the exact gesture endpoint.
     if(snapTarget.current===null){settleCamera();publishView();}
    });
   return ()=>{unbind();stopSnap();clearTimeout(sliderTimer.current);cancelAnimationFrame(orbitFrame.current);orbitFrame.current=0;pinching.current=false;};
@@ -439,11 +439,6 @@ export default function GraphCanvas({nodes:incoming=[],active=true,orbitAngle,on
    }
    followCamera(view);props.onMove?.(event,view);
   }} onMoveEnd={(event,view)=>{
-   const point=pinchPoint.current,host=container.current;
-   if(event && point && host && Math.abs(view.zoom-startZoom.current)>1e-8){
-    const bounds=host.getBoundingClientRect();
-    moveToStop({x:point.x-bounds.left,y:point.y-bounds.top});
-   }
    if(!pinching.current && snapTarget.current===null){settleCamera();publishView();}
    props.onMoveEnd?.(event,view);
   }} multiSelectionKeyCode={null} selectionKeyCode={null} selectionOnDrag={false} onNodeDragStart={(event,node,items)=>{canceledDrag.current=null;originalPosition.current=nodes.find(n=>n.id===node.id)?.position??null;dragging.current=node.id;container.current?.classList.add('dragging-object');autoFit.current=false;setNodes(ns=>ns.map(n=>({...n,selected:n.id===node.id})));props.onNodeDragStart?.(event,node,items);}} onNodeDragStop={(event,node,items)=>{if(node.id===canceledDrag.current)return;const original=(n:Node)=>({...n,position:layoutPoint(n.id,n.type,n.position)});props.onNodeDragStop?.(event,original(node),items.map(original));dragging.current=null;arrangeLabels();}} onInit={flow=>{setInstance(flow);props.onInit?.(flow);}} nodes={projected} onNodesChange={changeNodes}>
