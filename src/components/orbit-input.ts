@@ -51,7 +51,6 @@ export function bindOrbitInput(host: HTMLElement, flow: ReactFlowInstance, minZo
     const ratio = sample.length / start.length;
     if (mode === 'pending') {
       if (Math.abs(turn) >= Math.PI / 45) {
-        if (mode === 'viewport') {cancelAnimationFrame(frame); applyViewport(); endViewport(anchor,false);}
         mode = 'orbit';
       }
       else if (Math.abs(Math.log(ratio)) > .01 || Math.hypot(sample.x-start.x,sample.y-start.y) > 8) mode = 'viewport';
