@@ -161,11 +161,11 @@ export default function Atlas(){
  });
  const spot=courseUI.spotlight;
  function currentLink(){
-  return mapLink(location.href,{atlas:atlasId,lens,focus,root,mode:prismMode,edge:edgeId,all:allRelations});
+  return mapLink(location.href,{atlas:atlasId,lens,focus,root,mode:prismMode,edge:edgeId,all:allRelations,study:courseUI.dialog?.view});
  }
  useEffect(()=>{
   if(!returning.current&&store?.meta.id===atlasId)history.replaceState(history.state,'',currentLink());
- },[store,atlasId,lens,focus,root,prismMode,edgeId,allRelations,courseUI.session]);
+ },[store,atlasId,lens,focus,root,prismMode,edgeId,allRelations,courseUI.session,courseUI.dialog?.view]);
  async function copyLink(){
   try{
    await navigator.clipboard.writeText(currentLink());

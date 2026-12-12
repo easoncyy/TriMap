@@ -171,6 +171,9 @@ if (process.env.TRIMAP_STUDY_BROWSER === '1')
         assert.equal(await dialog.getByRole('button', { name: '查看关系镜' }).count(), 10);
         await dialog.getByRole('button', { name: '实验室' }).click();
         await wait('[aria-label="光谱实验室"]');
+        await page.waitForURL(/study=lab/);
+        await page.reload();
+        await wait('[aria-label="光谱实验室"]');
         await shot('laboratory');
         await key('Escape');
         console.log(

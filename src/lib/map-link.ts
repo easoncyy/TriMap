@@ -54,6 +54,7 @@ type ShareView = {
   mode: ExplorationState['prismMode'];
   edge: string | null;
   all: boolean;
+  study?: 'search' | 'journeys' | 'compare' | 'lab' | 'research';
 };
 // Only public navigation state travels in a link. Never copy arbitrary query parameters.
 export function mapLink(current: string, view: ShareView) {
