@@ -1,184 +1,136 @@
-import s from './observatory.module.css';
 import { useId } from 'react';
+import { ArrowUpRight } from 'lucide-react';
+import s from './observatory.module.css';
 
-const beams = [
-  { lens: 'domain', name: '领域地图', x: 755, y: 161, exit: [495, 316], color: '#60dcec' },
-  { lens: 'ecology', name: '生态地图', x: 786, y: 350, exit: [512, 350], color: '#b59aff' },
-  { lens: 'cognition', name: '认知地图', x: 755, y: 539, exit: [532, 389], color: '#ffbc69' },
+const fields = [
+  ['domain', 'task', '领域地图', 'DOMAIN', '任务 · 感知 · 操作'],
+  ['ecology', 'lerobot', '生态地图', 'ECOSYSTEM', '团队 · 论文 · 资源'],
+  ['cognition', 'question', '认知地图', 'COGNITION', '判断 · 证据 · 反思'],
 ] as const;
-const facets = [
-  ['front', 'M354 125 147 522 610 563Z', ['#c5eaffb0', '#3258794d', '#15283e14', '#87abcf30', '#c8edff94']],
-  ['edge', 'M354 125 456 96 690 463 610 563Z', ['#eefaff', '#c7edf657', '#47789c24', '#6f86ab88', '#cdf7ff']],
-  [
-    'floor',
-    'M147 522 267 447 690 463 610 563Z',
-    ['#c9edff82', '#94caef13', '#b0d3ef59', '#12263dd6', '#adcbf8ab'],
-  ],
-  [
-    'rim',
-    'M354 125 456 96 267 447 147 522Z',
-    ['#f6ffffb0', '#8bd5fb59', '#456a9914', '#0c263955', '#5c95ba33'],
-  ],
-] as const;
+
+// Project a seeded disc into the orbital plane. Group dust by magnitude to keep
+// a few static paths per cluster, including in server-rendered HTML.
+function dust(seed: number) {
+  let state = seed;
+  const random = () => ((state = Math.imul(1664525, state) + 1013904223) >>> 0) / 4294967296;
+  const paths = ['', '', ''];
+  for (let i = 0; i < 370; i++) {
+    const t = random() * Math.PI * 2;
+    const radius = 15 + Math.pow(random(), 1.55) * 178;
+    const x = radius * Math.cos(t),
+      y = radius * Math.sin(t) * 0.36 + (random() - 0.5) * 39;
+    const k = i % 17 === 0 ? 2 : i % 4 === 0 ? 1 : 0;
+    paths[k] += 'M' + x.toFixed(1) + ' ' + y.toFixed(1) + 'h.1';
+  }
+  return paths;
+}
+const skies = fields.map((_, i) => dust(65 + i));
+const moons = [
+  [-136, 26, 10],
+  [-85, -39, 12],
+  [-31, 34, 7],
+  [74, -32, 9],
+  [121, 23, 14],
+  [162, -14, 6],
+  [43, 52, 8],
+  [-171, -13, 6],
+];
+
+function Cluster({ index }: { index: number }) {
+  const id = 'orb' + useId().replace(/[^a-z0-9]/gi, '');
+  const ref = (name: string) => 'url(#' + id + name + ')';
+  const tilt = [-14, 12, -18][index];
+  return (
+    <svg className={s.orbits} viewBox="-212 -120 424 240" aria-hidden="true">
+      <defs>
+        <radialGradient id={id + 'mist'}>
+          <stop stopColor="#fffff2" stopOpacity=".8" />
+          <stop offset=".13" stopColor="currentColor" stopOpacity=".4" />
+          <stop offset=".48" stopColor="currentColor" stopOpacity=".12" />
+          <stop offset="1" stopColor="currentColor" stopOpacity="0" />
+        </radialGradient>
+        <linearGradient id={id + 'ice'} x2=".73" y2="1">
+          <stop stopColor="#fff" />
+          <stop offset=".28" stopColor="currentColor" stopOpacity=".85" />
+          <stop offset=".52" stopColor="#d5edff" stopOpacity=".3" />
+          <stop offset=".77" stopColor="#eaf7ff" stopOpacity=".82" />
+          <stop offset="1" stopColor="currentColor" stopOpacity=".48" />
+        </linearGradient>
+        <g id={id + 'glass'} stroke="#e9fbff" strokeWidth=".55" strokeLinejoin="round">
+          <path fill={ref('ice')} d="M0-41 28 11 2 35-26 10Z" />
+          <path fill="#0b354b" fillOpacity=".52" d="M0-41 2 35 28 11Z" />
+          <path fill="#e3f7ff" fillOpacity=".35" d="M0-41-12 6-26 10Z" />
+          <path fill="currentColor" fillOpacity=".32" d="M-26 10 4-2 28 11 2 35Z" />
+          <path fill="none" strokeOpacity=".8" d="M0-41 16 7 2 35-12 6 28 11M-26 10 16 7" />
+          <path d="M0-41-26 10 2 35M0-41 4-2" fill="none" strokeWidth="1.1" />
+        </g>
+        <path id={id + 'spark'} fill="#fffbe6" d="M0-9 1-1 8 0 1 1 0 9-1 1-8 0-1-1Z" />
+      </defs>
+      <g transform={'rotate(' + tilt + ')'}>
+        <ellipse rx="173" ry="82" fill={ref('mist')} />
+        <g fill="none" stroke="currentColor" strokeWidth=".7">
+          <ellipse rx="189" ry="57" opacity=".44" />
+          <ellipse rx="138" ry="43" opacity=".52" />
+          <ellipse rx="100" ry="38" transform="rotate(-14)" opacity=".3" />
+          <ellipse rx="170" ry="66" strokeDasharray="1 6" opacity=".55" />
+          <path d="M-136 26-85-39 0 0 121 23 74-32 0 0-31 34-136 26M121 23 162-14" opacity=".39" />
+        </g>
+        <g className={s.dust} strokeLinecap="round">
+          {skies[index].map((d, i) => (
+            <path
+              key={i}
+              d={d}
+              stroke={i === 2 ? '#fff' : 'currentColor'}
+              strokeWidth={[1, 1.7, 2.5][i]}
+              opacity={[0.51, 0.78, 0.94][i]}
+            />
+          ))}
+        </g>
+        {moons.map(([x, y, r], i) => (
+          <use
+            key={i}
+            href={'#' + id + 'glass'}
+            transform={'translate(' + x + ' ' + y + ') rotate(' + -tilt + ') scale(' + r / 40 + ')'}
+          />
+        ))}
+        <g className={s.spark}>
+          <use href={'#' + id + 'spark'} x="-99" y="33" />
+          <use href={'#' + id + 'spark'} x="61" y="-39" />
+          <use href={'#' + id + 'spark'} x="136" y="5" />
+        </g>
+      </g>
+      <g className={s.crystal}>
+        <use href={'#' + id + 'glass'} />
+        <use href={'#' + id + 'spark'} x="0" y="-40" />
+      </g>
+    </svg>
+  );
+}
 
 export default function Dispersion({ mapPath }: { mapPath: string }) {
-  const id = useId().replace(/[^a-z0-9]/gi, '');
-  const paint = (key: string) => 'url(#' + id + key + ')';
   return (
-    <div className={s['dispersion']} data-visual="">
-      <svg viewBox="0 0 900 700" aria-hidden="true" fill="none">
-        <defs>
-          {facets.map(([key, , colors], i) => (
-            <linearGradient
-              key={key}
-              id={id + key}
-              x1="0"
-              y1="0"
-              x2={i === 2 ? '.12' : '.94'}
-              y2={i === 2 ? '1' : '.24'}
-            >
-              {colors.map((c, j) => (
-                <stop key={j} offset={j / 4} stopColor={c} />
-              ))}
-            </linearGradient>
-          ))}
-          <linearGradient id={id + 'white'}>
-            <stop stopColor="#f9bc62" stopOpacity="0" />
-            <stop offset=".65" stopColor="#ffe7b0" />
-            <stop offset="1" stopColor="white" />
-          </linearGradient>
-          <linearGradient id={id + 'rainbow'} x1="0" y1="0" x2=".04" y2="1">
-            {['#5bf6ff', '#478dff', '#9763ff', '#f566aa', '#ff8460', '#ffde8c'].map((c, i) => (
-              <stop offset={i / 5} stopColor={c} key={i} />
-            ))}
-          </linearGradient>
-          <radialGradient id={id + 'glint'}>
-            <stop stopColor="white" />
-            <stop offset=".04" stopColor="white" stopOpacity=".98" />
-            <stop offset=".16" stopColor="#ffedc9" stopOpacity=".55" />
-            <stop offset="1" stopColor="#ffd298" stopOpacity="0" />
-          </radialGradient>
-          <filter id={id + 'mist'} filterUnits="userSpaceOnUse" x="-40" y="80" width="900" height="540">
-            <feGaussianBlur stdDeviation="8" />
-          </filter>
-          <path id={id + 'ticks'} d="M0 -295V-287" />
-          <g id={id + 'spark'}>
-            <circle r="42" fill={paint('glint')} />
-            <path d="M-58 0 -3 -1 0 -28 1 -1 58 0 1 1 0 28 -2 1Z" fill="white" />
-          </g>
-        </defs>
-        <g transform="translate(406 349)" stroke="#b0d7eb" strokeWidth=".75">
-          <circle r="293" strokeOpacity=".29" />
-          <circle r="284" strokeOpacity=".34" strokeDasharray="1 4" />
-          <circle r="251" strokeOpacity=".17" />
-          <path d="M-342 0H342M0 -331V332" strokeDasharray="6 9" opacity=".36" />
-          <g opacity=".58">
-            {Array.from({ length: 72 }, (_, i) => (
-              <use
-                key={i}
-                href={'#' + id + 'ticks'}
-                transform={'rotate(' + 5 * i + ')'}
-                opacity={i % 3 ? 0.42 : 1}
-              />
-            ))}
-          </g>
-          <ellipse rx="385" ry="112" transform="rotate(-18)" opacity=".28" />
-          <ellipse rx="384" ry="115" transform="rotate(-18)" strokeDasharray="1 5" opacity=".5" />
-          <path d="M-6 -293H6M-293 -6V6M-6 293H6" stroke="#efd7a8" />
-        </g>
-        <g stroke="#d8efff" strokeLinejoin="round">
-          <path d="M267 447 456 96 690 463Z" fill="#182c444d" strokeOpacity=".5" />
-          {facets.map(([key, d], i) => (
-            <g key={key}>
-              <path d={d} fill={paint(key)} strokeWidth="2" strokeOpacity=".68" />
-              <path d={d} transform="translate(1.5 3)" stroke="#5ce4ff" strokeOpacity=".65" />
-              <path
-                d={d}
-                transform="translate(-1 -2)"
-                stroke={i === 1 ? '#ffcb83' : '#9eaeff'}
-                strokeOpacity=".68"
-              />
-            </g>
-          ))}
-          <path d="M354 125 242 470 147 522Z" fill="#85bfe233" stroke="none" />
-          <path
-            d="M354 125 162 514 185 509Z M147 522 600 553 610 563Z M456 96 674 465 690 463Z"
-            fill="#e4faff87"
-            stroke="none"
-          />
-          <path d="M356 137 595 551 164 516Z M451 108 679 461 611 550Z" strokeOpacity=".55" />
-          <path d="M282 444 573 495 677 462 612 545 170 519Z" fill="#88c7ff25" strokeOpacity=".32" />
-          <path d="M356 128 609 562 547 370Z" fill="#f0fbff42" stroke="none" />
-          <path d="M353 127 148 522M357 126 456 96M611 561 689 463" stroke="white" strokeWidth="1.6" />
-        </g>
-        <g style={{ mixBlendMode: 'screen' }}>
-          <path d="M237 350 505 300 566 411Z" fill={paint('rainbow')} opacity=".54" filter={paint('mist')} />
-          <path d="M237 350 495 316 532 389Z" fill={paint('rainbow')} opacity=".45" />
-          <path d="M238 350 598 552 454 108Z" fill={paint('front')} opacity=".37" />
-          <path d="M0 350H237" stroke={paint('white')} strokeWidth="14" filter={paint('mist')} />
-          <path d="M0 350H237" stroke={paint('white')} strokeWidth="2.4" />
-          <path
-            d="M0 350H237"
-            stroke={paint('white')}
-            pathLength="1"
-            className={s['light-trace']}
-            strokeWidth="5"
-          />
-          {beams.map(({ lens, exit: [a, b], x, y, color }) => {
-            const ray = 'M237 350L' + a + ' ' + b + ' ' + x + ' ' + y;
-            return (
-              <g key={lens} stroke={color}>
-                <path d={ray} strokeWidth="16" filter={paint('mist')} opacity=".76" />
-                <path d={ray} strokeWidth="3.4" opacity=".92" />
-                <path d={ray} stroke="white" strokeWidth="1.15" />
-                {[-1, 1].map((sign) => (
-                  <path
-                    key={sign}
-                    d={'M237 350L' + a + ' ' + (b + sign * 4) + ' ' + x + ' ' + (y + sign * 10)}
-                    strokeOpacity=".45"
-                    strokeWidth=".75"
-                  />
-                ))}
-                <path
-                  d={ray}
-                  stroke="white"
-                  pathLength="1"
-                  className={s['light-trace'] + ' ' + s['ray-out']}
-                  strokeWidth="2"
-                />
-                <circle cx={x} cy={y} r="10" strokeOpacity=".8" />
-                <circle cx={x} cy={y} r="3.5" fill="white" />
-                <circle cx={x} cy={y} r="12" filter={paint('mist')} fill={color} opacity=".6" />
-                <use
-                  href={'#' + id + 'spark'}
-                  transform={'translate(' + a + ' ' + b + ') scale(.55)'}
-                  stroke="none"
-                />
-              </g>
-            );
-          })}
-          <use href={'#' + id + 'spark'} transform="translate(237 350) scale(1.6)" />
-          <use href={'#' + id + 'spark'} transform="translate(354 125) scale(.68)" />
-          <use href={'#' + id + 'spark'} transform="translate(610 563) scale(.62)" />
-          <use href={'#' + id + 'spark'} transform="translate(147 522) scale(.42)" />
-        </g>
-      </svg>
-      {beams.map(({ x, y, lens, name, color }) => (
+    <section className={s.universe} aria-label="选择星群进入地图">
+      {fields.map(([lens, focus, name, en, topics], index) => (
         <a
           key={lens}
-          className={s['ray-link']}
-          style={{ left: x / 9 + '%', top: y / 7 + '%', color }}
-          href={
-            mapPath +
-            '?atlas=g65&lens=' +
-            lens +
-            '&focus=' +
-            { domain: 'task', ecology: 'lerobot', cognition: 'question' }[lens]
-          }
+          className={s.cluster}
+          data-lens={lens}
+          href={mapPath + '?atlas=g65&lens=' + lens + '&focus=' + focus}
+          aria-label={'进入' + name}
         >
-          {name}
+          <Cluster index={index} />
+          <div className={s.legend}>
+            <small>
+              0{index + 1}　{en}
+            </small>
+            <strong>
+              {name}
+              <ArrowUpRight size={16} />
+            </strong>
+            <span>{topics}</span>
+          </div>
         </a>
       ))}
-    </div>
+    </section>
   );
 }

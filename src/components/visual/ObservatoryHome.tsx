@@ -13,6 +13,9 @@ import {
   Menu,
   X,
   Telescope,
+  Compass,
+  Route,
+  Library,
 } from 'lucide-react';
 import Dispersion from './Dispersion';
 import { Mark, MotionButton, useMotion } from './ObservatoryFrame';
@@ -80,16 +83,31 @@ export default function ObservatoryHome({
       <header className={s['obs-header']}>
         <a className={s['obs-brand']} href="/">
           <Mark />
-          TriMap
+          <span>
+            {course.title}
+            <small>AN OBSERVATORY OF KNOWLEDGE</small>
+          </span>
         </a>
         <nav id="obs-nav" aria-label="主导航" data-open={open}>
           <a href="/" aria-current="page">
-            首页
+            <Compass size={15} /> 首页
           </a>
-          <a href={mapPath + '?atlas=g65&study=journeys'}>学习路线</a>
-          <a href={map}>知识星图</a>
-          <a href={mapPath + '?atlas=g65&study=lab'}>实验室</a>
-          <a href={research}>研究档案</a>
+          <a href={mapPath + '?atlas=g65&study=journeys'}>
+            <Route size={15} />
+            学习路线
+          </a>
+          <a href={map}>
+            <Orbit size={15} />
+            知识星图
+          </a>
+          <a href={mapPath + '?atlas=g65&study=lab'}>
+            <FlaskConical size={15} />
+            实验室
+          </a>
+          <a href={research}>
+            <Library size={15} />
+            研究档案
+          </a>
         </nav>
         <div className={s['obs-utilities']}>
           <MotionButton {...motion} />
@@ -105,34 +123,25 @@ export default function ObservatoryHome({
         </div>
       </header>
       <main className={s['hero']} data-enter="" aria-labelledby="home-heading">
-        <div className={s['wrap']}>
-          <div className={s['hero-text']}>
-            <div className={s['obs-kicker']}>
-              <span />
-              具身视觉智能研究图谱
-            </div>
-            <h1 id="home-heading">
-              TriMap <span>·</span> 光谱
-            </h1>
-            <p className={s['hero__lead']}>{course.subtitle}</p>
-            <p className={s['obs-question']}>{course.question}</p>
-          </div>
-          <Dispersion mapPath={mapPath} />
-          <div className={s['obs-actions']} id="start" tabIndex={-1}>
-            <a
-              className={s['obs-start']}
-              href={mapPath + '?atlas=g65&journey=' + encodeURIComponent(cupJourney) + '&step=1'}
-            >
-              从一个杯子开始 <ArrowRight size={19} />
-            </a>
-            <a className={s['obs-atlas']} href={map}>
-              <Orbit size={18} />
-              探索知识星图
-            </a>
-            <a className={s['obs-research']} href={research}>
-              查看我们的研究 <ArrowUpRight size={16} />
-            </a>
-          </div>
+        <div className={s['hero-text']}>
+          <h1 id="home-heading">{course.subtitle}</h1>
+          <p className={s['obs-question']}>{course.question}</p>
+        </div>
+        <Dispersion mapPath={mapPath} />
+        <div className={s['obs-actions']} id="start" tabIndex={-1}>
+          <a
+            className={s['obs-start']}
+            href={mapPath + '?atlas=g65&journey=' + encodeURIComponent(cupJourney) + '&step=1'}
+          >
+            从一个杯子开始 <ArrowRight size={19} />
+          </a>
+          <a className={s['obs-atlas']} href={map}>
+            <Orbit size={18} />
+            探索知识星图
+          </a>
+          <a className={s['obs-research']} href={research}>
+            查看我们的研究 <ArrowUpRight size={16} />
+          </a>
         </div>
       </main>
       <footer className={s['obs-footer']}>

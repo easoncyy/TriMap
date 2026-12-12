@@ -1,15 +1,15 @@
 .scope {
-  --atlas-reading: #101925;
-  --atlas-reading-ink: #edf3f8;
-  --atlas-reading-muted: #a6b5c7;
-  --atlas-line: #2e4256;
-  --atlas-reading-line: #2d4052;
+  --atlas-reading: #172229;
+  --atlas-reading-ink: #f0ece1;
+  --atlas-reading-muted: #b8c5c5;
+  --atlas-line: #405059;
+  --atlas-reading-line: #37474f;
   font-variant-numeric: tabular-nums;
 }
 .sheet {
   min-height: 100dvh;
   background:
-    linear-gradient(90deg, #070c14ed, #070c14ac),
+    linear-gradient(90deg, #0b1419ed, #0d161ba8),
     var(--obs-sky) center/cover fixed;
 }
 .bar {
@@ -59,11 +59,11 @@
   border-radius: 4px;
   min-height: 44px;
 }
-.scope [data-study-view] nav button {
+.scope [data-study-view] nav[aria-label='学习工具'] button {
   border-color: transparent;
   background: none;
 }
-.scope [data-study-view] nav button[aria-pressed='true'] {
+.scope [data-study-view] nav[aria-label='学习工具'] button[aria-pressed='true'] {
   color: var(--lens);
   border-radius: 0;
   box-shadow: inset 0 -2px var(--lens);
@@ -71,7 +71,7 @@
 .scope :is([data-reading-section], [data-study-view], [data-research-record], .record) p,
 .scope :global(.studio .detail-scroll .body-copy) {
   font: var(--obs-body);
-  color: #d2dfea;
+  color: #d9e2de;
   max-width: 39em;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
@@ -118,7 +118,7 @@
 .scope pre {
   padding: 14px;
   overflow: auto;
-  background: #08121e;
+  background: #0c1519;
   border-left: 2px solid var(--atlas-source-gold);
 }
 .scope table {
@@ -142,8 +142,8 @@
 }
 .scope [data-journey] {
   border-block: var(--obs-hairline);
-  padding: 18px var(--obs-gap-lg);
-  max-height: none;
+  padding: 10px var(--obs-gap-lg);
+  max-height: 35dvh;
   background: var(--atlas-panel);
   font-size: 16px;
 }
@@ -151,7 +151,7 @@
   appearance: none;
   width: 100%;
   height: 3px;
-  margin: 14px 0;
+  margin: 6px 0 9px;
   color: var(--lens);
 }
 .scope [data-journey] progress::-webkit-progress-bar {
@@ -162,17 +162,17 @@
   transition: width 0.36s var(--obs-ease);
 }
 .scope [data-journey] footer {
-  margin-top: 16px;
+  margin-top: 9px;
 }
 .scope [data-journey] :global(.study-primary) {
   background: var(--atlas-source-gold);
   border-color: transparent;
-  color: #101925;
+  color: #172229;
 }
 .scope [data-journey] :global(.study-prompt) {
   color: var(--atlas-source-gold);
 }
-.scope [data-research-record] {
+.scope [data-study-view] article[data-research-record] {
   position: relative;
   margin: 0 0 0 6px;
   padding: 20px 4px 32px 26px;
@@ -244,8 +244,8 @@
   .scope :global(.studio.observatory-workspace.has-detail .workspace) {
     --reader: clamp(350px, 33vw, 540px);
   }
-  .scope [data-study-view] {
-    width: min(828px, 92vw);
+  .scope [data-study-view]:not([data-laboratory]) {
+    width: min(870px, 92vw);
   }
   .scope [data-study-view='journeys'] article {
     display: grid;
@@ -281,11 +281,11 @@
     padding: 14px;
     font-size: 15px;
   }
-  .scope [data-study-view] nav {
+  .scope [data-study-view] nav[aria-label='学习工具'] {
     flex-wrap: nowrap;
     overflow: auto;
   }
-  .scope [data-study-view] nav button {
+  .scope [data-study-view] nav[aria-label='学习工具'] button {
     flex: none;
     white-space: nowrap;
   }
@@ -345,8 +345,8 @@
   width: min(996px, calc(100vw - 64px));
   background: var(--atlas-panel);
   color: var(--atlas-ink);
-  border-color: #42546a;
-  scrollbar-color: #4c657b var(--atlas-panel);
+  border-color: #53616a;
+  scrollbar-color: #556a72 var(--atlas-panel);
 }
 .scope :global(#library .dialog-head) {
   background: var(--atlas-raised);
@@ -370,7 +370,7 @@
 .scope :global(#library .body-copy) {
   font: var(--obs-body);
   max-width: 39em;
-  color: #d2dfea;
+  color: #d9e2de;
   letter-spacing: 0.01em;
 }
 .scope :global(#library .source-link) {
@@ -397,5 +397,186 @@
   }
   .scope :global(#library .dialog-head button) {
     min-height: 44px;
+  }
+}
+/* Carry the same sky into the instrument header, outside the text and plots. */
+.scope :is(dialog[data-study-view], [aria-label='全屏阅读'], [data-journey]) {
+  --atlas-line: #3d5058;
+  --atlas-reading-line: #384950;
+  --atlas-reading: #152128;
+  --atlas-reading-ink: #f1eee6;
+  --atlas-reading-muted: #b3c2c0;
+  border-color: #42545b;
+  scrollbar-color: #546972 #132026;
+}
+.scope dialog[data-study-view] > div > header,
+.scope [aria-label='全屏阅读'] > header,
+.scope [data-journey] {
+  background:
+    linear-gradient(90deg, #14242cf5 10%, #162932db 55%, #101d23a1),
+    url(/optical/nebula-near.webp) 70% 52% / cover,
+    url(/optical/nebula-far.webp) center/cover,
+    var(--obs-sky) center/cover;
+}
+.scope dialog[data-study-view] > div > header {
+  flex: none;
+  padding-block: 10px;
+  border-bottom: var(--obs-hairline);
+}
+.scope dialog[data-study-view] > div > header h2 {
+  font: 400 25px/1.32 var(--type-glitch-display, var(--obs-display));
+  letter-spacing: 0.06em;
+}
+.scope dialog[data-study-view] > div > nav {
+  flex: none;
+  background: #0d171d;
+  padding-block: 0;
+  gap: clamp(3px, 1vw, 18px);
+  border-color: var(--atlas-line);
+}
+.scope dialog[data-study-view] > div > nav button[aria-pressed='true'] {
+  border: 0;
+  border-radius: 0;
+  color: var(--lens);
+  background: color-mix(in srgb, var(--lens) 8%, transparent);
+  box-shadow: inset 0 -2px var(--lens);
+}
+.scope [data-study-view] :is(input, select, button) {
+  border-radius: 3px;
+}
+.scope [data-study-view] :global(.study-body) > details > summary {
+  cursor: pointer;
+  color: var(--atlas-source-gold);
+  font: 400 17px/1.7 var(--obs-display);
+  padding-block: 9px;
+}
+.scope [data-study-view] [data-research-record] > h3 {
+  font: 400 20px/1.55 var(--type-editorial, serif);
+  letter-spacing: 0.04em;
+}
+.scope [data-study-view] [data-research-record] > small {
+  display: block;
+  color: var(--atlas-source-gold);
+  margin-bottom: 10px;
+}
+.scope [data-study-view] [data-research-record] > p {
+  max-width: 42em;
+}
+.scope [data-study-view] [data-research-record]::before {
+  border: 1px solid #ffefd1;
+  background: #deb98c;
+  box-shadow: 0 0 0 4px #16242c;
+}
+.scope [data-journey] > header strong {
+  font: 400 20px/1.35 var(--obs-display);
+  letter-spacing: 0.04em;
+}
+.scope [data-journey] > header span {
+  font: 13px var(--obs-mono);
+  color: var(--atlas-muted);
+}
+.scope [data-journey] > div {
+  font: 400 15px/1.7 var(--obs-ui);
+  color: #dae2de;
+}
+.scope [data-journey] > div > strong {
+  color: var(--atlas-ink);
+}
+.scope [data-journey] button {
+  background-color: #101b21a1;
+  border-color: #4a6069;
+}
+.scope [data-journey] footer :global(.study-primary) {
+  background: var(--atlas-source-gold);
+  color: #152027;
+}
+.scope [data-journey] button:enabled:hover {
+  border-color: var(--atlas-source-gold);
+}
+.scope [data-reading-section] h3 {
+  font: 400 18px/1.5 var(--type-editorial, serif);
+  color: var(--atlas-source-gold);
+}
+.scope [data-study-view] [aria-label='光谱实验室'] {
+  --blue: var(--atlas-lens-domain);
+  --ink: var(--atlas-ink);
+  --dim: #afc2c4;
+  --panel: #16232b;
+  --line: #3c4d56;
+  background: #101b21;
+  min-height: 0;
+  padding-inline: clamp(14px, 2.1vw, 36px);
+}
+.scope [data-study-view] [aria-label='光谱实验室'] h1 {
+  font: 400 clamp(23px, 2vw, 30px) / 1.4 var(--obs-display);
+  letter-spacing: 0.06em;
+}
+.scope [data-study-view] [aria-label='光谱实验室'] h2 {
+  font: 500 19px/1.55 var(--obs-ui);
+}
+.scope [aria-label='光谱实验室'] input[type='range'] {
+  accent-color: var(--atlas-lens-domain);
+}
+.scope [aria-label='光谱实验室'] select {
+  background-color: #0d191e;
+}
+.scope [aria-label='光谱实验室'] nav button[aria-pressed='true'] {
+  background: #1d343b;
+  color: var(--atlas-lens-domain);
+}
+@media (min-width: 1050px) {
+  .scope [data-journey] {
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(375px, 1fr);
+    column-gap: 26px;
+    align-items: center;
+  }
+  .scope [data-journey] > :is(header, progress) {
+    grid-column: 1/-1;
+  }
+  .scope [data-journey] footer {
+    justify-content: flex-end;
+    margin: 0;
+  }
+  .scope [data-journey] footer small {
+    width: 100%;
+    text-align: right;
+  }
+}
+@media (max-width: 767px) {
+  .scope dialog[data-study-view] > div > header {
+    padding-block: 5px;
+  }
+  .scope dialog[data-study-view] > div > header h2 {
+    font-size: 22px;
+  }
+  .scope dialog[data-study-view] > div > nav {
+    padding-inline: 8px;
+  }
+  .scope dialog[data-study-view] > div > nav button {
+    padding-inline: 6px;
+    font-size: 13px;
+  }
+  .scope [data-journey] {
+    padding: 7px 14px;
+    max-height: 38dvh;
+  }
+  .scope [data-journey] > header strong {
+    font-size: 18px;
+  }
+  .scope [data-journey] > div {
+    font-size: 14px;
+  }
+  .scope [data-journey] footer {
+    margin-top: 6px;
+  }
+  .scope [data-journey] footer small {
+    font-size: 12px;
+  }
+  .scope :global(.has-detail) [data-journey] {
+    max-height: 112px;
+  }
+  .scope [data-study-view] article[data-research-record] {
+    padding-left: 18px;
   }
 }
