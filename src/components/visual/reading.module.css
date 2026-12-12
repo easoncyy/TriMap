@@ -257,9 +257,16 @@
     grid-column: 1;
     margin: 0;
   }
-  .scope [data-study-view='journeys'] article button:first-of-type {
+  .scope [data-study-view='journeys'] article button {
     grid-column: 2;
     grid-row: 1/4;
+    justify-self: end;
+  }
+  .scope [data-study-view='journeys'] article button + button {
+    grid-column: 3;
+  }
+  .scope [data-study-view='journeys'] article:has(button + button) {
+    grid-template-columns: minmax(0, 1fr) auto auto;
   }
 }
 @media (max-width: 767px) {
@@ -578,5 +585,15 @@
   }
   .scope [data-study-view] article[data-research-record] {
     padding-left: 18px;
+  }
+}
+
+/* Keep transport controls close to the plot on laptop-height screens. */
+@media (min-width: 960px) {
+  .scope [data-laboratory] div:has(> svg[aria-label^='轨迹']) {
+    flex: none;
+  }
+  .scope [data-laboratory] svg[aria-label^='轨迹'] {
+    max-height: clamp(175px, calc(90dvh - 530px), 350px);
   }
 }
