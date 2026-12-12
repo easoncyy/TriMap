@@ -1,13 +1,13 @@
 # 学习交互接入
 
-本分支遵循 [专项边界](../../../docs/trimap-v2/AGENT_OWNERSHIP.md)，不提交对共享 Atlas、路由、画布、存储或全局样式的修改。预览脚本在系统临时目录复制本地应用、安装好的依赖和公开资源，给真实 Atlas 接线，单独初始化 SQLite。退出预览时移除临时副本。脚本匹配 Phase 1 的 Atlas 源码，正式合入请在集成分支按接口接线。
+集成版直接预览已接线的 Atlas，在系统临时目录复制应用、依赖和公开资源，使用独立 SQLite。退出预览时移除临时副本。
 
 ## 本地预览
 
-在本分支完成 npm ci 后运行以下命令。可选参数 --with-research 从本地 codex/trimap-v2-cognition 与 codex/trimap-v2-experiments 已提交版本读取目录。缺少这两个分支时省略该参数即可独立查看路线、搜索与阅读。
+在本分支完成 npm ci 后运行以下命令。
 
 ```sh
-node --experimental-strip-types tests/interaction-preview.test.ts --preview --with-research
+node --experimental-strip-types tests/interaction-preview.test.ts --preview
 ```
 
 | 首页或工具入口 | 预览 |
@@ -23,7 +23,7 @@ node --experimental-strip-types tests/interaction-preview.test.ts --preview --wi
 
 ## Supervisor 接线
 
-[可执行示例](../../../tests/interaction-preview.test.ts) 的 previewAtlas 展示接线位置。访问者只读取当前有权限的 graph。切换图谱时调用 resetStudy()，清除返回快照。保留现有主入口 /map/、mapLink、草稿、反馈与历史操作。
+[正式接线](../Atlas.tsx) 与 [隔离预览](../../../tests/interaction-preview.test.ts) 使用同一套组件。访问者只读取当前有权限的 graph。切换图谱时调用 resetStudy()，清除返回快照。保留现有主入口 /map/、mapLink、草稿、反馈与历史操作。
 
 1. 在 Atlas 的图数据和选择状态之后、currentLink 写地址栏之前，调用 [useCourseInteractions](index.tsx)。按 CourseOptions 传入 JourneyProps、atlasId、versions、blocked、notify、onRelation、onEnter、onExit。数据未就绪时传 graph=null。实验分支合入后传 Laboratory 组件。没有实验组件时仍可浏览登记的协议、状态、结果与产物。
 2. 顶栏渲染 controls，workspace 前渲染 tools。dialog 打开时作为现有 ReadingPanel 的 overlayOpen 条件，暂停上层焦点陷阱。将 readerProps、onLocate 和 CourseContext 传给 [KnowledgeCard](../knowledge/index.tsx)，替换原正文和来源，保留同图、跨图、编辑、反馈与历史按钮。手机沿用 ReadingPanel 的摘要、全屏、滚动缓存和返回操作。
@@ -37,7 +37,7 @@ node --experimental-strip-types tests/interaction-preview.test.ts --preview --wi
 
 ## 复测
 
-npm run content:validate、npm run content:links、npm run typecheck、npm test 和 npm run build 可直接运行。浏览器测试单独启动，在上述隔离预览就绪后执行。PLAYWRIGHT_MODULE_PATH 指向已安装的 playwright/index.mjs。可选 STUDY_BROWSER 指定 Chromium 可执行文件，STUDY_SHOTS 指向现有截图目录。
+npm run content:validate、npm run content:links、npm run typecheck、npm test 和 npm run build 可直接运行。浏览器测试单独启动，在上述隔离预览就绪后执行。PLAYWRIGHT_MODULE_PATH 指向已安装的 playwright/index.mjs。可选 TRIMAP_STUDY_ORIGIN 指定本地测试服务地址，默认 http://127.0.0.1:3215。STUDY_BROWSER 指定 Chromium 可执行文件，STUDY_SHOTS 指向现有截图目录。
 
 ```sh
 TRIMAP_STUDY_BROWSER=1 node --experimental-strip-types --test tests/interaction-browser.test.ts

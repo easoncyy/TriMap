@@ -9,7 +9,8 @@ if (process.env.TRIMAP_STUDY_BROWSER === '1')
     assert.ok(modulePath, 'Set PLAYWRIGHT_MODULE_PATH to playwright/index.mjs');
     const { chromium } = await import(pathToFileURL(modulePath).href);
     const browser = await chromium.launch({ executablePath: process.env.STUDY_BROWSER || undefined });
-    const origin = 'http://127.0.0.1:3215/map/?atlas=g65';
+    const base = process.env.TRIMAP_STUDY_ORIGIN || 'http://127.0.0.1:3215';
+    const origin = base + '/map/?atlas=g65';
     const errors: string[] = [];
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
     page.setDefaultTimeout(7000);
@@ -149,7 +150,7 @@ if (process.env.TRIMAP_STUDY_BROWSER === '1')
       await mirror.locator('.mirror-shape').first().click({ force: true });
       await wait('[data-reading-section="为什么相关"]');
       console.log('canvas passed');
-      const payload = await (await page.request.get('http://127.0.0.1:3215/api/atlas?id=g65')).json();
+      const payload = await (await page.request.get(base + '/api/atlas?id=g65')).json();
       if (payload.research?.comparisons?.length) {
         await page.goto(origin + '&study=compare');
         const dialog = page.locator('dialog[open]');
@@ -163,6 +164,11 @@ if (process.env.TRIMAP_STUDY_BROWSER === '1')
         await shot('six-pairs');
         await dialog.getByRole('button', { name: '研究中心' }).click();
         assert.equal(await dialog.locator('[data-research-record]').count(), payload.research.history.length);
+        await dialog.locator('summary').filter({ hasText: '论文导读' }).click();
+        assert.equal(await dialog.getByRole('button', { name: '阅读卡片', exact: true }).count(), 8);
+        await dialog.locator('summary').filter({ hasText: '技术时间轴' }).click();
+        assert.equal(await dialog.locator('details:has(summary:text("技术时间轴")) time').count(), 25);
+        assert.equal(await dialog.getByRole('button', { name: '查看关系镜' }).count(), 10);
         await dialog.getByRole('button', { name: '实验室' }).click();
         await wait('[aria-label="光谱实验室"]');
         await shot('laboratory');
