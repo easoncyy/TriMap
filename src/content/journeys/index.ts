@@ -1,3 +1,207 @@
-import type { ContentModule } from '../contract.ts';
+import type { ContentModule } from '../../lib/model';
+// Reading order can run against an arrow. Relation direction always comes from the atlas.
+type Stop = [nodeId: string, title: string, goal: string, prompt: string, relationId?: string];
+function route(id: string, title: string, summary: string, stops: Stop[]) {
+  return {
+    id: 'journey-' + id,
+    title,
+    summary,
+    steps: stops.map(([nodeId, heading, goal, prompt, relationId]) => ({
+      id: 'step-' + id + '-' + nodeId,
+      nodeId,
+      heading,
+      goal,
+      prompt,
+      relationId,
+    })),
+  };
+}
 
-export default {} satisfies ContentModule;
+export const builtInJourneys = [
+  route(
+    'cup',
+    '从一个杯子开始',
+    '把看见杯子、夹住杯子和放稳杯子分开评估。回到托盘，写下你会用什么证据判定成功。',
+    [
+      [
+        'task',
+        '先说清楚终点',
+        '设想杯子已经在托盘里，但松开夹爪后翻倒了。先给这次抓放定一个能观察的成功标准。',
+        '应该在哪一刻判定成功？',
+      ],
+      [
+        'vision',
+        '找到指定的杯子',
+        '想象桌上有两只相似的杯子。把区分目标需要的线索和执行动作需要的信息分别列出来。',
+        '选对杯子之后，还缺什么？',
+        'r1',
+      ],
+      [
+        'vision-object-detection',
+        '读懂检测框',
+        '对照卡片中的输入与输出，看看检测框能回答哪些问题。',
+        '单看这个框，能确定夹爪从哪里接近吗？',
+        'vision-rel-perception-detection',
+      ],
+      [
+        'app-evaluation',
+        '回到托盘',
+        '给识别正确但放置失败的尝试单独记一行。分别记录识别和放置的结果。',
+        '两项指标会怎样描述同一次尝试？',
+        'vision-rel-detection-evaluation',
+      ],
+    ],
+  ),
+  route(
+    'pixels',
+    '从像素到三维世界',
+    '从一张图到一组空间点，再到多视角重建。逐项检查深度定义、单位和坐标系。',
+    [
+      [
+        'vision',
+        '选一个像素',
+        '在杯沿选一点，记录它在图像中的横纵位置。',
+        '换一个拍摄距离，这两个数还能说明多少？',
+      ],
+      [
+        'vision-depth-estimation',
+        '深度值代表什么',
+        '读一遍输出定义，找出相对远近和实际距离的区别。',
+        '这个值有长度单位吗？',
+        'vision-rel-perception-depth',
+      ],
+      [
+        'vision-point-cloud-processing',
+        '把点放回空间',
+        '核对相机内参和深度的对应关系，再检查杯沿是否有缺失。',
+        '裁剪过的图像还可以直接用原内参吗？',
+        'vision-rel-depth-point-cloud',
+      ],
+      [
+        'vision-3d-reconstruction',
+        '拼合多个视角',
+        '从杯子的另一侧再观察一次，列出合并两次观测的条件。',
+        '两组点怎样放到同一坐标系？',
+        'vision-rel-point-cloud-reconstruction',
+      ],
+    ],
+  ),
+  route(
+    'action',
+    '从视觉到动作',
+    '沿着示教、策略和评测回看每个接口，检查训练时的观测和动作能否在评测中复用。',
+    [
+      [
+        'lerobot',
+        '查看示教记录',
+        '从工具文档入口找出一次示教需要保存的观测与动作。',
+        '如何判断两者在时间上对应？',
+      ],
+      [
+        'vision-imitation-learning',
+        '从示教里学习',
+        '想象示教中只有直立的杯子。再列出一个没有被覆盖的初始条件。',
+        '可以怎样检验这个缺口？',
+        'vision-rel-imitation-lerobot',
+      ],
+      [
+        'vision-visuomotor-policy',
+        '检查动作接口',
+        '把策略接收的图像和发出的动作放在同一时间线上。',
+        '执行多少步之后会再次观察？',
+        'vision-rel-imitation-policy',
+      ],
+      [
+        'libero',
+        '选择评测环境',
+        '核对任务、观测和动作模式，并写下迁移到真实桌面前还需确认的条件。',
+        '模拟结果能支持哪些判断？',
+        'vision-rel-policy-libero',
+      ],
+    ],
+  ),
+  route('speed', '更快就更好吗', '把推理耗时与整次操作的表现分开记录。用一个控制变量的方案检验二者的关系。', [
+    [
+      'infra',
+      '记下运行条件',
+      '先列出两次测速中需要保持一致的设备和软件设置。',
+      '如果设备变了，还能把差异归给模型吗？',
+    ],
+    [
+      'latency',
+      '画出计时边界',
+      '从拍摄到动作执行，标出模型推理的起止时刻。',
+      '这次计时漏掉了哪些等待？',
+      'r8',
+    ],
+    [
+      'question',
+      '把速度变成问题',
+      '以放稳杯子为目标，分别写下速度和可靠性的衡量方式。',
+      '推理更快时，什么结果会推翻你的预期？',
+      'r9',
+    ],
+    [
+      'comparison',
+      '只改变一个条件',
+      '拟定两组可比较的尝试，把策略、场景和成功判据写在同一张表里。',
+      '怎样避免任务难度影响判断？',
+      'r10',
+    ],
+  ]),
+  route(
+    'failure',
+    '机器人为什么会失败',
+    '从异常观测追到失败判断，再核对记录中能否区分漏报、误报与动作失败。',
+    [
+      [
+        'feedback',
+        '杯子开始滑动',
+        '设想夹爪已经抬起，杯子却在滑动。标出下一次可以观察到偏差的时刻。',
+        '如果没有新观测，会遗漏什么？',
+      ],
+      [
+        'vision-visual-servoing',
+        '把偏差交给控制器',
+        '找出卡片里的目标状态和当前状态，比较它们如何表达。',
+        '误差在哪个坐标系中描述？',
+        'vision-rel-servo-feedback',
+      ],
+      [
+        'vision-visual-feedback',
+        '检查可见性',
+        '想象夹爪遮住杯沿。列出仍能看到的线索。',
+        '遮挡会怎样影响偏差判断？',
+        'vision-rel-visual-feedback-servo',
+      ],
+      [
+        'vision-failure-detection',
+        '判断是否失败',
+        '先独立标记杯子是否滑落，再与系统的判断对照。',
+        '如何区分误报和漏报？',
+        'vision-rel-visual-feedback-failure',
+      ],
+      [
+        'experiment',
+        '保留反例',
+        '记录输入、模型配置、真实状态和系统判断。没有运行的部分保留为计划。',
+        '别人能据此复查失败发生在哪一步吗？',
+        'vision-rel-failure-experiment',
+      ],
+    ],
+  ),
+];
+
+// Supervisor registry expects a strict ContentModule. Keep UI prompts and recap out of the wire format.
+export default {
+  journeys: builtInJourneys.map(({ id, title, steps }) => ({
+    id,
+    title,
+    steps: steps.map(({ id, nodeId, goal, relationId }) => ({
+      id,
+      nodeId,
+      goal,
+      ...(relationId ? { relationId } : {}),
+    })),
+  })),
+} satisfies ContentModule;

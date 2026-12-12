@@ -1,0 +1,267 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { pathToFileURL } from 'node:url';
+import { example } from '../docs/trimap-v2/example.ts';
+
+const modulePath = process.env.PLAYWRIGHT_MODULE_PATH;
+if (process.env.TRIMAP_STUDY_BROWSER === '1')
+  test('Atlas, Guided Journey, knowledge reading and research', async () => {
+    assert.ok(modulePath, 'Set PLAYWRIGHT_MODULE_PATH to playwright/index.mjs');
+    const { chromium } = await import(pathToFileURL(modulePath).href);
+    const browser = await chromium.launch({ executablePath: process.env.STUDY_BROWSER || undefined });
+    const origin = 'http://127.0.0.1:3215/map/?atlas=g65';
+    const errors: string[] = [];
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
+    page.setDefaultTimeout(7000);
+    page.on('pageerror', (e: Error) => errors.push(e.message));
+    const click = (name: string) => page.getByRole('button', { name, exact: true }).first().click();
+    const wait = (css: string) => page.locator(css).first().waitFor();
+    const shot = async (name: string) => {
+      if (process.env.STUDY_SHOTS)
+        await page.screenshot({ path: process.env.STUDY_SHOTS + '/' + name + '.png' });
+    };
+    const key = (k: string) => page.keyboard.press(k);
+    const lookup = async (query: string) => {
+      await key('Control+k');
+      await page.locator('#study-search').fill(query);
+      await key('Enter');
+    };
+    const node = (id: string) => page.locator('.react-flow__node[data-id="' + id + '"]');
+    const selected = async (id: string) => wait('[data-id="' + id + '"].selected');
+    const position = () =>
+      page
+        .locator('.react-flow__viewport')
+        .first()
+        .evaluate((el: HTMLElement) => el.style.transform);
+    try {
+      await page.goto(origin + '&lens=domain&focus=task');
+      await selected('task');
+      await page.waitForTimeout(650);
+      const before = await position();
+      await click('学习路线');
+      await click('开始学习');
+      await wait('[data-journey="journey-cup"]');
+      await click('下一站');
+      await selected('vision');
+      await click('上一站');
+      await selected('task');
+      await click('退出路线');
+      await selected('task');
+      await page.waitForTimeout(500);
+      assert.equal(await position(), before);
+      await click('学习路线');
+      await click('继续第 1 站');
+      await click('下一站');
+      await click('下一站');
+      await selected('vision-object-detection');
+      await shot('guided');
+      await page.reload();
+      await wait('[data-step="3"]');
+      await selected('vision-object-detection');
+      await click('下一站');
+      await selected('app-evaluation');
+      await wait('.lens-tab.active:has-text("认知地图")');
+      await click('完成学习');
+      await page.getByText('学习总结', { exact: true }).waitFor();
+      await click('返回自由探索');
+      await selected('task');
+      console.log('journey and camera passed');
+      await key('Meta+k');
+      await page.locator('#study-search').fill('视觉');
+      await key('ArrowDown');
+      assert.equal(await page.locator('#study-search').getAttribute('aria-activedescendant'), 'result-1');
+      await key('ArrowUp');
+      await key('Escape');
+      await page.locator('dialog[open]').waitFor({ state: 'hidden' });
+      await lookup('目标检测');
+      await selected('vision-object-detection');
+      await wait('[data-reading-section="输入与输出"]');
+      await click('全屏阅读');
+      await wait('dialog[aria-label="全屏阅读"]');
+      await shot('desktop');
+      await key('Escape');
+      await click('加入比较');
+      await page.getByRole('combobox', { name: '对象 2' }).selectOption('vision-instance-segmentation');
+      await wait('[data-compare] h3:has-text("共同关联节点")');
+      await page.getByRole('combobox', { name: '对象 2' }).selectOption('vision');
+      await click('移除对象 1');
+      assert.equal(await page.getByRole('combobox', { name: '对象 1' }).inputValue(), '');
+      await key('Escape');
+      await key('Control+k');
+      await wait('[data-study-result=node]');
+      await key('Escape');
+      console.log('keyboard, reading, comparison passed');
+      for (const width of [1024, 768, 390, 320]) {
+        await page.setViewportSize({ width, height: 844 });
+        await page.waitForTimeout(250);
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+        await shot('w' + width);
+      }
+      await page.setViewportSize({ width: 390, height: 844 });
+      await click('展开全文与依据');
+      await wait('.reading-full');
+      const scroll = page.locator('.reading-full .detail-scroll');
+      await page.waitForTimeout(250);
+      await scroll.evaluate((el: HTMLElement) => (el.scrollTop = 330));
+      await page.waitForTimeout(200);
+      await shot('mobile');
+      await click('返回摘要');
+      await click('展开全文与依据');
+      await page.waitForTimeout(250);
+      assert.ok((await scroll.evaluate((el: HTMLElement) => el.scrollTop)) > 300);
+      await click('返回摘要');
+      await click('关闭详情');
+      await selected('vision-object-detection');
+      console.log('mobile passed');
+      await page.goto(origin + '&journey=missing&step=40');
+      await wait('[data-study-view=journeys]');
+      await key('Escape');
+      await page.goto(origin + '&journey=cup&step=2');
+      await wait('[data-step="2"]');
+      await click('退出路线');
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.goto(origin + '&focus=task');
+      await selected('task');
+      await click('折射');
+      await wait('[data-id="lerobot"]');
+      await click('色散');
+      await click('自动布局');
+      await page.waitForTimeout(750);
+      const drag = async (id: string) => {
+        const n = node(id),
+          box = await n.locator('.prism-shape,.mirror-shape').first().boundingBox();
+        const x = box.x + box.width / 2,
+          y = box.y + box.height / 2;
+        const prior = await n.getAttribute('style');
+        await page.mouse.move(x, y);
+        await page.mouse.down();
+        await page.mouse.move(x + 42, y + 20, { steps: 12 });
+        await page.mouse.up();
+        await page.waitForTimeout(450);
+        assert.notEqual(await n.getAttribute('style'), prior);
+      };
+      await drag('vision');
+      const mirror = page.locator('.react-flow__node-mirror[data-id^="mirror:"]').first();
+      const mirrorId = await mirror.getAttribute('data-id');
+      const anchor = await node('vision').evaluate((el: HTMLElement) => el.style.transform);
+      await drag(mirrorId);
+      assert.equal(await node('vision').evaluate((el: HTMLElement) => el.style.transform), anchor);
+      await mirror.locator('.mirror-shape').first().click({ force: true });
+      await wait('[data-reading-section="为什么相关"]');
+      console.log('canvas passed');
+      const payload = await (await page.request.get('http://127.0.0.1:3215/api/atlas?id=g65')).json();
+      if (payload.research?.comparisons?.length) {
+        await page.goto(origin + '&study=compare');
+        const dialog = page.locator('dialog[open]');
+        for (const pair of payload.research.comparisons) {
+          await dialog.getByRole('button', { name: pair.title, exact: true }).click();
+          assert.deepEqual(
+            await dialog.locator('select').evaluateAll((els: HTMLSelectElement[]) => els.map((e) => e.value)),
+            pair.nodeIds,
+          );
+        }
+        await shot('six-pairs');
+        await dialog.getByRole('button', { name: '研究中心' }).click();
+        assert.equal(await dialog.locator('[data-research-record]').count(), payload.research.history.length);
+        await dialog.getByRole('button', { name: '实验室' }).click();
+        await wait('[aria-label="光谱实验室"]');
+        await shot('laboratory');
+        await key('Escape');
+        console.log(
+          'research packs passed',
+          payload.research.comparisons.length,
+          payload.research.history.length,
+        );
+      }
+      const phone = await browser.newPage({
+        viewport: { width: 390, height: 844 },
+        isMobile: true,
+        hasTouch: true,
+        reducedMotion: 'reduce',
+      });
+      phone.setDefaultTimeout(7000);
+      phone.on('pageerror', (e: Error) => errors.push(e.message));
+      for (const journey of payload.research.journeys) {
+        await phone.goto(origin + '&journey=' + encodeURIComponent(journey.id));
+        for (const [i, station] of journey.steps.entries()) {
+          await phone.locator('[data-journey][data-step="' + (i + 1) + '"]').waitFor();
+          await phone
+            .locator('.selected[data-id="' + station.nodeId + '"]')
+            .first()
+            .waitFor();
+          const name = i === journey.steps.length - 1 ? '完成学习' : '下一站';
+          await phone.locator('[data-journey]').getByRole('button', { name, exact: true }).tap();
+        }
+        await phone.getByText('学习总结', { exact: true }).waitFor();
+        await phone.getByText('返回自由探索', { exact: true }).tap();
+      }
+      await phone.goto(origin + '&journey=journey-pixels&step=3');
+      await phone.locator('[data-step="3"]').waitFor();
+      await phone.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+      // Use the existing share handler even when its desktop button is collapsed.
+      await phone
+        .getByText('复制链接', { exact: true })
+        .first()
+        .evaluate((button: HTMLButtonElement) => button.click());
+      await phone.waitForFunction(async () =>
+        (await navigator.clipboard.readText()).includes('journey-pixels'),
+      );
+      const url = new URL(await phone.evaluate(() => navigator.clipboard.readText()));
+      assert.equal(url.origin, new URL(origin).origin);
+      assert.equal(url.searchParams.get('step'), '3');
+      await page.goto(url.href);
+      await wait('[data-journey="journey-pixels"][data-step="3"]');
+      await phone.close();
+      console.log('touch journeys and sharing passed');
+      // Extend the intercepted response in this private browser only. No write to the service.
+      await page.route(
+        '**/api/atlas?*',
+        async (route: { fetch: () => Promise<Response>; fulfill: (o: unknown) => Promise<void> }) => {
+          const response = await route.fetch(),
+            json = await response.json();
+          const { extensions, ...research } = example;
+          Object.assign(json.research, research);
+          json.nodes.find((n: { id: string }) => n.id === 'task').extension = extensions![0].extension;
+          json.research.history = [
+            {
+              id: 'rev-test',
+              date: '2026-01-01',
+              nodeIds: ['task', 'vision'],
+              reason: '测试记录',
+              reflection: '测试变化',
+              next: '测试计划',
+              review: '待作者复核',
+              evidenceIds: ['ev-example'],
+            },
+          ];
+          await route.fulfill({ response, json });
+        },
+      );
+      await page.goto(origin + '&study=research');
+      await wait('[data-research-record]');
+      await page.getByLabel('按研究问题筛选').selectOption('rq-example');
+      await page.locator('[data-research-record] button').filter({ hasText: '桌面抓放' }).click();
+      await wait('button:has-text("取消高亮")');
+      await selected('task');
+      await click('取消高亮');
+      await lookup('抓放任务');
+      await wait('[data-reading-section="技术原理"]');
+      await lookup('分阶段记录示例');
+      await wait('[data-study-view=lab]');
+      await key('Escape');
+      await page.unrouteAll();
+      await page.route(
+        '**/api/atlas?*',
+        async (route: { fetch: () => Promise<Response>; fulfill: (o: unknown) => Promise<void> }) => {
+          const response = await route.fetch(),
+            json = await response.json();
+          await route.fulfill({ response, json: { ...json, nodes: [], relations: [], research: undefined } });
+        },
+      );
+      await page.goto(origin + '&study=journeys');
+      await wait('p:has-text("没有完整的学习路线")');
+      assert.deepEqual(errors, []);
+    } finally {
+      await browser.close();
+    }
+  });
