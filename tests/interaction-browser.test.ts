@@ -382,3 +382,48 @@ if (process.env.TRIMAP_STUDY_BROWSER === '1')
       await browser.close();
     }
   });
+
+if (process.env.TRIMAP_STUDY_BROWSER === '1')
+  test('Moon responds to horizontal mouse travel without a press and respects reduced motion', async () => {
+    assert.ok(modulePath, 'Set PLAYWRIGHT_MODULE_PATH to playwright/index.mjs');
+    const { chromium } = await import(pathToFileURL(modulePath).href);
+    const browser = await chromium.launch({ executablePath: process.env.STUDY_BROWSER || undefined });
+    try {
+      const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, reducedMotion: 'no-preference' });
+      page.setDefaultTimeout(7000);
+      await page.goto(process.env.TRIMAP_STUDY_ORIGIN || 'http://127.0.0.1:3215');
+      const moon = page.locator('[data-lunar=hero][data-ready]');
+      await moon.locator('canvas').waitFor();
+      await page.locator('section[aria-labelledby=home-heading] > div[aria-hidden=true][hidden]').waitFor({
+        state: 'attached',
+      });
+      const box = await moon.boundingBox();
+      assert.ok(box);
+      const move = (fraction: number, steps = 1) =>
+        page.mouse.move(box.x + fraction * box.width, box.y + box.height / 2, { steps });
+      const angle = async () => Number(await moon.getAttribute('aria-valuenow'));
+      const expectAngle = (target: number) =>
+        page.waitForFunction((expected: number) => {
+          const value = Number(document.querySelector('[data-lunar=hero]')?.getAttribute('aria-valuenow'));
+          return Math.abs(((value - expected + 540) % 360) - 180) < 4;
+        }, target);
+      await move(0.25);
+      const initial = await angle();
+      await move(0.75, 10);
+      await expectAngle(initial + 92);
+      await move(0.25, 10);
+      await expectAngle(initial);
+
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.getByRole('button', { name: '已开启减少动态' }).first().waitFor();
+      const frozen = await angle();
+      await move(0.75, 12);
+      assert.equal(await angle(), frozen);
+      await moon.press('Home');
+      await expectAngle(0);
+      await moon.press('ArrowRight');
+      await expectAngle(15);
+    } finally {
+      await browser.close();
+    }
+  });

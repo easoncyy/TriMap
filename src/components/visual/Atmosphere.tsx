@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
+import { Moonrise } from './Moonrise';
 import LunarSphere from './LunarSphere';
 import { lightField } from './light-field';
 import s from './observatory.module.css';
@@ -10,6 +11,7 @@ export default function Atmosphere({ paused }: { paused: boolean }) {
   useEffect(() => {
     const screen = canvas.current!;
     const scene = screen.parentElement!;
+    const lunar = scene.querySelector<HTMLElement>('[data-lunar="hero"]')!;
     const spark = scene.querySelector<HTMLElement>('[data-spark]')!;
     const hero = scene.parentElement!;
     const title = hero.querySelector<HTMLElement>('h1 > span')!;
@@ -49,7 +51,8 @@ export default function Atmosphere({ paused }: { paused: boolean }) {
           trail[i + 1] = y;
         }
       }
-      strength = 1;
+      // The globe has its own gesture. Do not draw the pointer flare over its terrain.
+      strength = event.target === lunar ? 0 : 1;
     };
     const leave = () => {
       strength = 0;
@@ -134,36 +137,39 @@ export default function Atmosphere({ paused }: { paused: boolean }) {
   }, [paused]);
 
   return (
-    <div className={s.scene}>
-      <canvas aria-hidden="true" className={s.gas} ref={canvas} />
-      <div className={s.stars} />
-      <div className={s.system}>
-        <div className={s.moon}>
-          <LunarSphere variant="hero" paused={paused} />
+    <>
+      <div className={s.scene}>
+        <canvas aria-hidden="true" className={s.gas} ref={canvas} />
+        <div className={s.stars} />
+        <div className={s.system}>
+          <div className={s.moon}>
+            <LunarSphere variant="hero" paused={paused} />
+          </div>
+          <svg aria-hidden="true" className={s.orbit} viewBox="-500 -500 1000 1000" fill="none">
+            <defs>
+              <linearGradient id="inclination">
+                <stop stopColor="#dccaff" stopOpacity=".08" />
+                <stop offset=".3" stopColor="#cbd7ff" stopOpacity=".64" />
+                <stop offset=".8" stopColor="#ffe1cc" stopOpacity=".8" />
+                <stop offset="1" stopColor="#e5bfff" stopOpacity=".05" />
+              </linearGradient>
+            </defs>
+            <g transform="rotate(-24)" stroke="url(#inclination)" strokeWidth="1.8">
+              <path d="M-474 -161 C-1030 -122 -1056 172 0 172 S1030 -122 474 -161" />
+              <path
+                d="M-487 -113 C-970 -60 -1025 191 -50 189 S998 -86 493 -94"
+                opacity=".55"
+                strokeDasharray="1.2 12"
+              />
+            </g>
+          </svg>
+          <i className={s.satellite} />
+          <i className={s.beacon} />
+          <i className={s.polaris} />
         </div>
-        <svg aria-hidden="true" className={s.orbit} viewBox="-500 -500 1000 1000" fill="none">
-          <defs>
-            <linearGradient id="inclination">
-              <stop stopColor="#dccaff" stopOpacity=".08" />
-              <stop offset=".3" stopColor="#cbd7ff" stopOpacity=".64" />
-              <stop offset=".8" stopColor="#ffe1cc" stopOpacity=".8" />
-              <stop offset="1" stopColor="#e5bfff" stopOpacity=".05" />
-            </linearGradient>
-          </defs>
-          <g transform="rotate(-24)" stroke="url(#inclination)" strokeWidth="1.8">
-            <path d="M-474 -161 C-1030 -122 -1056 172 0 172 S1030 -122 474 -161" />
-            <path
-              d="M-487 -113 C-970 -60 -1025 191 -50 189 S998 -86 493 -94"
-              opacity=".55"
-              strokeDasharray="1.2 12"
-            />
-          </g>
-        </svg>
-        <i className={s.satellite} />
-        <i className={s.beacon} />
-        <i className={s.polaris} />
+        <div data-spark="" className={s.spark} />
       </div>
-      <div data-spark="" className={s.spark} />
-    </div>
+      <Moonrise paused={paused} />
+    </>
   );
 }

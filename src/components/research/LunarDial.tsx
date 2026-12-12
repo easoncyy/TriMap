@@ -14,7 +14,7 @@ export default function LunarDial({ motion }: { motion: ReturnType<typeof useMot
       </div>
       <div className={styles.sweep}>
         <MoveHorizontal size={16} aria-hidden="true" />
-        拖动月球
+        {motion.still ? '拖动月球' : '左右轻扫'}
         {!motion.locked && (
           <button aria-label={title} title={title} onClick={motion.toggle}>
             {motion.still ? <Play size={14} /> : <Pause size={14} />}

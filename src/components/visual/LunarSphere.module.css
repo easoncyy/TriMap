@@ -18,9 +18,6 @@
 .sphere:active {
   cursor: grabbing;
 }
-.sphere[data-lunar='map'] {
-  pointer-events: none;
-}
 .sphere canvas {
   pointer-events: none;
   position: absolute;
@@ -30,20 +27,15 @@
   height: 100%;
   max-width: none;
 }
-.sphere[data-forming] {
-  box-shadow: none;
-}
-.sphere[data-forming] canvas {
-  inset: -22%;
-  width: 144%;
-  height: 144%;
-}
-.sphere[data-poster] {
+.sphere[data-poster],
+.sphere[data-lunar='hero']:not([data-ready]) {
   background: url('/visual/luna.webp') center/contain no-repeat;
 }
 .sphere:empty:not([data-poster]) {
-  background:
-    radial-gradient(ellipse 56% 28% at 56% 42%, #ffcce866, transparent 73%),
-    radial-gradient(ellipse 39% 52% at 36% 58%, #6c86f46b, transparent 75%);
   box-shadow: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .sphere:not(:active) {
+    cursor: ew-resize;
+  }
 }

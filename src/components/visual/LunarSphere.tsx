@@ -54,9 +54,10 @@ export default function LunarSphere({ variant, paused, rotationRef }: Props) {
     let frame = 0,
       last = 0,
       diameter = 0,
-      scale = 0;
-    let elapsed = 0,
-      progress = variant === 'hero' && !still() ? 0 : 1;
+      cssWidth = 1;
+    let elapsed = 0;
+    let hoverX: number | undefined,
+      remainingSweep = 0;
     let turn = 0,
       velocity = 0,
       previousRotation = NaN;
@@ -78,7 +79,10 @@ export default function LunarSphere({ variant, paused, rotationRef }: Props) {
       const stop = still(),
         rotation = controls.rotationRef?.current ?? 0;
       const moving =
-        pointer !== undefined || Math.abs(velocity) > 0.01 || progress < 1 || rotation !== previousRotation;
+        pointer !== undefined ||
+        Math.abs(velocity) > 0.01 ||
+        remainingSweep !== 0 ||
+        rotation !== previousRotation;
       if (stop && !moving) {
         if (external) schedule();
         return;
@@ -91,29 +95,21 @@ export default function LunarSphere({ variant, paused, rotationRef }: Props) {
       const dt = last ? Math.min((now - last) / 1000, 0.08) : 0;
       last = now;
       if (stop) {
-        progress = 1;
-        velocity = 0;
-      } else {
-        progress = Math.min(1, progress + dt / 2.04);
-        if (pointer === undefined) {
-          velocity *= Math.exp(-dt * 4.7);
-          turn += velocity * dt;
-          elapsed += dt;
-        }
+        remainingSweep = velocity = 0;
+      } else if (pointer === undefined) {
+        // Follow horizontal travel, not absolute position. Re-entering at a
+        // different longitude should never snap the moon to the cursor.
+        const next = remainingSweep * Math.exp(-dt * 18);
+        const tail = Math.abs(next) < 0.0005 ? 0 : next;
+        turn += remainingSweep - tail;
+        remainingSweep = tail;
+        velocity *= Math.exp(-dt * 4.7);
+        turn += velocity * dt;
+        if (hoverX === undefined) elapsed += dt;
       }
-      const extent = progress < 1 ? 1.44 : 1;
-      if (scale !== extent) {
-        scale = extent;
-        root.toggleAttribute('data-forming', extent > 1);
-        camera.resize(
-          extent === 1 ? diameter : Math.min(software ? 220 : compact ? 360 : 640, diameter),
-          extent,
-        );
-      }
-      // Longitude and subsolar angle evolve independently. A drag rotates
-      // the terrain and moves the terminator, without sliding the disc.
-      const opening = (1 - progress) ** 3;
-      const phase = -0.63 + elapsed * 0.139 + turn * 0.8 + rotation * 0.8 + opening * 1.45;
+      // Longitude and subsolar angle evolve independently. A sweep rotates
+      // the terrain and moves the terminator without sliding the disc.
+      const phase = -0.63 + elapsed * 0.139 + turn * 0.8 + rotation * 0.8;
       const x = -0.93 * Math.cos(phase),
         y = -0.5 - 0.12 * Math.cos(phase),
         z = 0.18 + 0.64 * Math.sin(phase);
@@ -121,8 +117,9 @@ export default function LunarSphere({ variant, paused, rotationRef }: Props) {
       sun[0] = x * norm;
       sun[1] = y * norm;
       sun[2] = z * norm;
-      const longitude = turn + rotation + elapsed * 0.07 - opening * 1.23;
-      camera.draw(longitude, sun, progress);
+      const longitude = turn + rotation + elapsed * 0.07;
+      camera.draw(longitude, sun);
+      if (!root.hasAttribute('data-ready')) root.setAttribute('data-ready', '');
       if (!external) {
         const degrees = String(Math.round(((((longitude / tau) % 1) + 1) % 1) * 360) % 360);
         if (root.getAttribute('aria-valuenow') !== degrees) {
@@ -131,7 +128,8 @@ export default function LunarSphere({ variant, paused, rotationRef }: Props) {
         }
       }
       previousRotation = rotation;
-      if (!stop || external) schedule();
+      if (external || (!stop && (hoverX === undefined || remainingSweep !== 0 || Math.abs(velocity) > 0.01)))
+        schedule();
     }
     function resize() {
       const limit = software
@@ -143,10 +141,11 @@ export default function LunarSphere({ variant, paused, rotationRef }: Props) {
             : variant === 'lab'
               ? 550
               : 850;
-      const size = Math.min(limit, Math.ceil(root.clientWidth * Math.min(2, devicePixelRatio)));
+      cssWidth = Math.max(1, root.clientWidth);
+      const size = Math.min(limit, Math.ceil(cssWidth * Math.min(2, devicePixelRatio)));
       if (size && size !== diameter) {
         diameter = size;
-        scale = 0;
+        camera?.resize(size);
         refresh();
       }
     }
@@ -180,11 +179,13 @@ export default function LunarSphere({ variant, paused, rotationRef }: Props) {
         }
         root.removeAttribute('data-poster');
         root.replaceChildren(canvas);
-        scale = 0;
+        diameter = 0;
         resize();
         refresh();
       } catch {
+        if (disposed) return;
         root.setAttribute('data-poster', '');
+        root.setAttribute('data-ready', '');
       } finally {
         loading = false;
       }
@@ -194,6 +195,8 @@ export default function LunarSphere({ variant, paused, rotationRef }: Props) {
         cancelAnimationFrame(frame);
         frame = 0;
         last = 0;
+        hoverX = pointer = undefined;
+        remainingSweep = velocity = 0;
       } else {
         void mount();
         refresh();
@@ -204,6 +207,16 @@ export default function LunarSphere({ variant, paused, rotationRef }: Props) {
       keyFocus = event.type === 'focus' && root.matches(':focus-visible');
       refresh();
     }
+    function enter(event: PointerEvent) {
+      if (event.pointerType !== 'mouse' || event.buttons || pointer !== undefined) return;
+      hoverX = event.clientX;
+      velocity = 0;
+    }
+    function leave(event: PointerEvent) {
+      if (event.pointerType !== 'mouse' || hoverX === undefined) return;
+      hoverX = undefined;
+      refresh();
+    }
     function begin(event: PointerEvent) {
       if (!event.isPrimary || event.button !== 0) return;
       keyFocus = false;
@@ -212,12 +225,32 @@ export default function LunarSphere({ variant, paused, rotationRef }: Props) {
       previousX = event.clientX;
       previousTime = event.timeStamp;
       velocity = 0;
-      if (progress < 1) progress = 1;
+      remainingSweep = 0;
+      hoverX = undefined;
       refresh();
     }
-    function drag(event: PointerEvent) {
+    function move(event: PointerEvent) {
+      if (pointer === undefined) {
+        if (event.pointerType !== 'mouse') return;
+        // The map stage owns dragging. Start the next sweep at the
+        // release point so the same travel is never counted twice.
+        if (event.buttons) {
+          hoverX = undefined;
+          remainingSweep = 0;
+          return;
+        }
+        const dx = event.clientX - (hoverX ?? event.clientX);
+        hoverX = event.clientX;
+        if (!dx) return;
+        keyFocus = false;
+        if (still()) return;
+        velocity = 0;
+        remainingSweep += (3.2 * dx) / cssWidth;
+        schedule();
+        return;
+      }
       if (pointer !== event.pointerId) return;
-      const delta = (3.8 * (event.clientX - previousX)) / Math.max(1, root.clientWidth);
+      const delta = (3.8 * (event.clientX - previousX)) / cssWidth;
       turn += delta;
       velocity = Math.max(-7, Math.min(7, (delta * 1000) / Math.max(8, event.timeStamp - previousTime)));
       previousX = event.clientX;
@@ -227,6 +260,7 @@ export default function LunarSphere({ variant, paused, rotationRef }: Props) {
     function end(event: PointerEvent) {
       if (pointer !== event.pointerId) return;
       pointer = undefined;
+      if (event.pointerType === 'mouse' && root.matches(':hover')) hoverX = event.clientX;
       if (event.timeStamp - previousTime > 80 || event.type === 'pointercancel') velocity = 0;
       refresh();
     }
@@ -240,7 +274,7 @@ export default function LunarSphere({ variant, paused, rotationRef }: Props) {
         turn = (event.key === 'End' ? (359 * tau) / 360 : 0) - elapsed * 0.07;
       else turn += (direction * tau) / 24;
       velocity = 0;
-      progress = 1;
+      remainingSweep = 0;
       refresh();
     }
 
@@ -254,9 +288,11 @@ export default function LunarSphere({ variant, paused, rotationRef }: Props) {
     viewport.observe(root);
     document.addEventListener('visibilitychange', visibility);
     quiet.addEventListener('change', refresh);
+    root.addEventListener('pointerenter', enter);
+    root.addEventListener('pointerleave', leave);
+    root.addEventListener('pointermove', move);
     if (!external) {
       root.addEventListener('pointerdown', begin);
-      root.addEventListener('pointermove', drag);
       root.addEventListener('pointerup', end);
       root.addEventListener('pointercancel', end);
       root.addEventListener('lostpointercapture', end);
@@ -273,11 +309,13 @@ export default function LunarSphere({ variant, paused, rotationRef }: Props) {
       camera?.destroy();
       root.replaceChildren();
       root.removeAttribute('data-poster');
-      root.removeAttribute('data-forming');
+      root.removeAttribute('data-ready');
       document.removeEventListener('visibilitychange', visibility);
       quiet.removeEventListener('change', refresh);
       root.removeEventListener('pointerdown', begin);
-      root.removeEventListener('pointermove', drag);
+      root.removeEventListener('pointerenter', enter);
+      root.removeEventListener('pointerleave', leave);
+      root.removeEventListener('pointermove', move);
       root.removeEventListener('pointerup', end);
       root.removeEventListener('pointercancel', end);
       root.removeEventListener('lostpointercapture', end);
@@ -302,7 +340,7 @@ export default function LunarSphere({ variant, paused, rotationRef }: Props) {
             'aria-valuemax': 359,
             'aria-valuenow': 0,
             'aria-valuetext': '0°',
-            title: '左右拖动或按方向键旋转月球',
+            'aria-description': '鼠标左右轻扫、触屏拖动或使用方向键旋转月球',
           })}
     />
   );
