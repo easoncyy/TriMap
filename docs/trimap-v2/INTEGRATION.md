@@ -1,8 +1,24 @@
-# Phase 1 并行启动与验收
+# TriMap 2.0 并行开发与集成验收
 
-先读 [架构](ARCHITECTURE.md)、[契约](CONTENT_CONTRACT.md)、[分工表](AGENT_OWNERSHIP.md) 和根 AGENTS.md。只使用本地分支，未向远端推送。不要从旧功能分支或带有未提交内容的目录开始开发。
+先读 [架构](ARCHITECTURE.md)、[契约](CONTENT_CONTRACT.md)、[分工表](AGENT_OWNERSHIP.md) 和根 AGENTS.md。六个专项从本地基础版本 d0320c1 分叉，最终成果集中在 `codex/trimap-v2-integration` 和 [草稿 PR #17](https://github.com/easoncyy/TriMap/pull/17)。不要从旧功能分支或带有未提交内容的目录开始开发。
 
-## 每位 Agent 启动
+## 集成版复测
+
+新建临时数据库首次读取 G65 应返回 119 个节点、283 条关系、103 条来源和 5 条路线。显式请求 official 仍返回原 61 个节点。已有实例不会自动覆盖同名图谱，按下文迁移流程比对并审核。课程副本已修正旧 ROS 教程地址，原始样例保留。7 条旧正文提醒仍需作者复核，研究问题见 [认知专项清单](AUTHOR_REVIEW.md)。
+
+[浏览器回归](../../tests/interaction-browser.test.ts) 支持 Next 和本地 Pages。先按下方命令构建，使用临时数据目录启动服务，在第二个终端设置 PLAYWRIGHT_MODULE_PATH 为本机安装的 playwright/index.mjs 绝对路径。可通过 STUDY_BROWSER 指定 Chromium 路径。
+
+```sh
+preview="$(mktemp -d)"
+ATLAS_DB_FILE="$preview/test.sqlite" ATLAS_DATA_FILE="$preview/missing.json" npm run start -- --port 3138
+
+# 第二个终端
+TRIMAP_STUDY_ORIGIN=http://127.0.0.1:3138 TRIMAP_STUDY_BROWSER=1 node --experimental-strip-types --test tests/interaction-browser.test.ts
+```
+
+Pages 复测使用 cloudflare 目录内固定 Wrangler 和独立的临时 --persist-to 路径。仅对本地 DB 执行 d1 migrations apply DB --local，在 pages dev 中指定同一路径和本地测试用 VISITOR_SECRET。模拟器使用兼容日期 2026-05-22。先运行 smoke.mjs 检查构建提交及访客权限，再将上述 TRIMAP_STUDY_ORIGIN 改为本地 Pages 地址。正式部署和远端 D1 写入另行验收。
+
+## Phase 1 每位 Agent 启动
 
 在同一个仓库内为自己已建的分支挂一个独立 worktree。本例为 Agent 1，其余人把 domain 改成 ecosystem、cognition、experiments、interaction 或 visual。不要在同一 checkout 轮流切分支。若工具已为该分支分配独立 checkout，直接进入该目录。Codex 桌面创建后将路径关联到对应会话。
 

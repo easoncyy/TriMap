@@ -35,7 +35,12 @@ if (process.env.TRIMAP_STUDY_BROWSER === '1')
         .first()
         .evaluate((el: HTMLElement) => el.style.transform);
     try {
-      await page.goto(origin + '&lens=domain&focus=task');
+      await page.goto(base);
+      await page.getByText('为什么机器人看得见杯子，却依然可能抓不稳它？', { exact: true }).waitFor();
+      const published = await (await page.request.get(base + '/api/atlas?id=g65')).json();
+      await page.waitForFunction((count: number) => document.querySelector('dd')?.textContent === String(count), published.nodes.length);
+      await page.getByRole('link', { name: '探索知识星图' }).click();
+      assert.equal(new URL(page.url()).searchParams.get('atlas'), 'g65');
       await selected('task');
       await page.waitForTimeout(650);
       const before = await position();
@@ -96,6 +101,9 @@ if (process.env.TRIMAP_STUDY_BROWSER === '1')
         await page.setViewportSize({ width, height: 844 });
         await page.waitForTimeout(250);
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+        const gear = await page.getByRole('button', { name: '图谱管理与分享' }).boundingBox();
+        const search = await page.locator('[data-study-entry=search]').boundingBox();
+        assert.ok(search && gear && search.x + search.width <= gear.x, 'search overlaps tools at ' + width);
         await shot('w' + width);
       }
       await page.setViewportSize({ width: 390, height: 844 });
@@ -207,11 +215,8 @@ if (process.env.TRIMAP_STUDY_BROWSER === '1')
       await phone.goto(origin + '&journey=journey-pixels&step=3');
       await phone.locator('[data-step="3"]').waitFor();
       await phone.context().grantPermissions(['clipboard-read', 'clipboard-write']);
-      // Use the existing share handler even when its desktop button is collapsed.
-      await phone
-        .getByText('复制链接', { exact: true })
-        .first()
-        .evaluate((button: HTMLButtonElement) => button.click());
+      await phone.getByRole('button', { name: '图谱管理与分享' }).tap();
+      await phone.getByRole('button', { name: '复制链接', exact: true }).first().tap();
       await phone.waitForFunction(async () =>
         (await navigator.clipboard.readText()).includes('journey-pixels'),
       );

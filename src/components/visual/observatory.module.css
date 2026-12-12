@@ -217,6 +217,8 @@
   color: #e7e7df;
 }
 .hero-text .obs-question {
+  max-width: 13em;
+  text-wrap: balance;
   margin-top: clamp(25px, 4.4vh, 58px);
   font-size: clamp(16px, 1.28vw, 23px);
   color: #c1cfdc;
@@ -567,5 +569,21 @@
   :is(.observatory-frame, .observatory-home) *::after {
     animation: none !important;
     transition: none !important;
+  }
+}
+
+.obs-brand {
+  min-height: 44px;
+}
+@media (max-width: 1024px) {
+  .obs-footer {
+    flex-direction: column;
+    justify-content: center;
+    gap: 10px;
+    padding-block: 12px;
+  }
+  .obs-footer .obs-credit {
+    display: flex;
+    font-size: 13px;
   }
 }

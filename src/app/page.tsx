@@ -1,5 +1,6 @@
 import {mapKeys} from '@/lib/map-link';
 import {redirect} from 'next/navigation';
+import ObservatoryHome from '@/components/visual/ObservatoryHome';
 import GalaxyGateway from '@/components/GalaxyGateway';
 
 export default async function Page({searchParams}:{searchParams:Promise<Record<string,string|string[]|undefined>>}){
@@ -11,5 +12,5 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
   }
   redirect('/map/?'+query);
  }
- return <GalaxyGateway/>;
+ return params.gateway==='classic'?<GalaxyGateway/>:<ObservatoryHome/>;
 }

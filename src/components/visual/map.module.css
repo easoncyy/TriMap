@@ -323,3 +323,31 @@
 .frame:has(:global([data-sky-paused='true'])) :global(.knowledge-node .prism-shape) {
   animation: none;
 }
+
+/* Leave the fixed management toggle its own hit area beside the study controls. */
+@media (max-width: 767px) {
+  .frame :global(.studio.observatory-workspace .topbar:has([data-study-entry])) {
+    padding-inline: 10px 56px;
+    min-height: 52px;
+    gap: 0;
+  }
+  .frame[data-tools='false'] :global(.studio .header-actions > button) {
+    display: none;
+  }
+  .frame :global(.studio.observatory-workspace .atlas-banner.course-banner) {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .frame :global(.studio.observatory-workspace .atlas-banner.course-banner > div:first-child) {
+    flex: 1 0 100%;
+    min-width: 0;
+  }
+}
+@media (max-width: 500px) {
+  .frame :global(.studio.observatory-workspace .topbar .header-actions > div:has([data-study-entry])) {
+    flex: 1 0 142px;
+  }
+  .frame[data-tools='true'] :global(.studio.observatory-workspace .topbar .header-actions > button) {
+    flex: 1 0 auto;
+  }
+}

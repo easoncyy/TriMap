@@ -1,4 +1,5 @@
 'use client';
+import { course } from '../../lib/course';
 import s from './observatory.module.css';
 
 import { useEffect, useState } from 'react';
@@ -113,12 +114,8 @@ export default function ObservatoryHome({
             <h1 id="home-heading">
               TriMap <span>·</span> 光谱
             </h1>
-            <p className={s['hero__lead']}>面向机器人操作的具身视觉智能</p>
-            <p className={s['obs-question']}>
-              当机器人看见一个杯子，
-              <br />
-              它距离真正拿起这个杯子，还有多远？
-            </p>
+            <p className={s['hero__lead']}>{course.subtitle}</p>
+            <p className={s['obs-question']}>{course.question}</p>
           </div>
           <Dispersion mapPath={mapPath} />
           <div className={s['obs-actions']} id="start" tabIndex={-1}>
@@ -155,7 +152,7 @@ export default function ObservatoryHome({
         ) : (
           <div className={s['obs-credit']}>
             <Telescope size={24} />
-            浙江大学 · 人工智能课程 <b>G65</b>
+            {course.group}
           </div>
         )}
       </footer>
