@@ -13,7 +13,7 @@ export const diagrams: Diagram[] = [
   {
     anchor: 'task',
     title: '从选杯到撤手',
-    alt: '识别后先验证夹持，再带杯搬运和撤手复查。夹空后必须重新定位，超过预算转交人工。',
+    alt: '识别后先验证夹持，再带杯搬运和撤手复查。夹空后先检查重试预算，允许重试才重新定位，否则退出自主流程。',
     steps: [
       { id: 'see', label: '选定红杯', nodeId: 'vision' },
       { id: 'lift', label: '夹紧并试提', nodeId: 'vision-grasp-pose' },

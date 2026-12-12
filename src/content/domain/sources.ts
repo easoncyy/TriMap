@@ -245,7 +245,7 @@ export const shared = {
   policy: cite('ref-diffusion', 'Diffusion Policy', '2303.04137v5', '§2，滚动时域控制'),
   act: cite('ref-act', 'ACT', '2304.13705v1', 'Action Chunking and Temporal Ensemble'),
   droid: cite('ref-droid', 'DROID', '2403.12945v2'),
-  mask: cite('ref-cognition-mask', 'Mask R-CNN', '1703.06870v3'),
+  mask: cite('ref-cognition-mask', 'Mask R-CNN', '1703.06870v3', 'arXiv v3 摘要'),
   ok: cite('ref-cognition-ok', 'OK-Robot', '2401.12202'),
   retry: cite(
     'ref-cognition-retry',
@@ -258,7 +258,7 @@ export const shared = {
     'https://huggingface.co/blog/async-robot-inference',
     '动作队列合并与客户端架构',
   ),
-  failure: cite('ref-cognition-aha', 'AHA', '2410.00371v1', '§3–5，Binary Success 的定义'),
+  failure: cite('ref-cognition-aha', 'AHA', '2410.00371v1', 'arXiv v1 §3–5，Binary Success 的定义'),
 };
 
 export const sources = { ...local, ...shared };
