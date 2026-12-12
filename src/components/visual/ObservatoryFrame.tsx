@@ -40,13 +40,18 @@ export function useMotion(force = false) {
       setHidden(document.hidden);
     };
     sync();
-    try {
-      const v = localStorage.getItem('trimap-optical-sky');
-      setPaused(v === 'paused' || (!v && navigator.hardwareConcurrency <= 2));
-    } catch {}
+    const readPause = () => {
+      try {
+        const v = localStorage.getItem('trimap-optical-sky');
+        setPaused(v === 'paused');
+      } catch {}
+    };
+    readPause();
+    window.addEventListener('trimap-motion', readPause);
     q.addEventListener('change', sync);
     document.addEventListener('visibilitychange', sync);
     return () => {
+      window.removeEventListener('trimap-motion', readPause);
       q.removeEventListener('change', sync);
       document.removeEventListener('visibilitychange', sync);
     };
@@ -59,6 +64,7 @@ export function useMotion(force = false) {
         localStorage.setItem('trimap-optical-sky', paused ? 'running' : 'paused');
       } catch {}
       setPaused(!paused);
+      window.dispatchEvent(new Event('trimap-motion'));
     },
   };
 }

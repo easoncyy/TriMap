@@ -5,6 +5,9 @@
   --atlas-reading-line: #30354a;
   font-variant-numeric: tabular-nums;
 }
+.sheet > [data-light='reading'] {
+  position: fixed;
+}
 .sheet {
   min-height: 100dvh;
   background:

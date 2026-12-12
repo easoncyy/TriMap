@@ -6,6 +6,7 @@ import { ArrowUpRight } from 'lucide-react';
 import s from './observatory.module.css';
 import r from './reading.module.css';
 import { Crystal } from './Optics';
+import { PointerLight } from '../research/PointerLight';
 import { Mark, MotionButton, useMotion } from './ObservatoryFrame';
 
 export function ReadingSurface({
@@ -22,6 +23,7 @@ export function ReadingSurface({
       className={[s['observatory-frame'], r.scope, r.sheet].join(' ')}
       style={{ '--lens': 'var(--atlas-lens-' + lens + ')' } as React.CSSProperties}
     >
+      <PointerLight mode="reading" paused={motion.still} />
       <header className={r.bar}>
         <a href="/">
           <Mark />

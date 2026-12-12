@@ -589,3 +589,17 @@
   .frame :global(.studio .graph-host .overview-note) {display:none}
   .frame :global(.studio.observatory-workspace .lens-tab) {min-height:44px}
 }
+.frame .returnOrbit {
+  display:inline-flex;
+  flex-shrink:0;
+  align-items:center;
+  min-height:44px;
+  font-size:14px;
+  gap:5px;
+  color:var(--lens);
+  text-decoration:none;
+}
+.frame .returnOrbit:hover {color:var(--atlas-ink)}
+@media(max-width:520px){
+  .frame :global(.studio.observatory-workspace .brand:has(+ a) h1) {display:none}
+}

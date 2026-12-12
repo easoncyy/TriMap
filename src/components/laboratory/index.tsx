@@ -26,7 +26,7 @@ export function LaboratoryPreview({ experimentId = 'exp-a', report, graph, onLoc
     <section className={s.lab} aria-label="光谱实验室">
       <div className={s.wrap}>
         <header className={s.header}>
-          <h1>光谱实验室</h1>
+          {!graph && <h1>光谱实验室</h1>}
           <nav aria-label="切换实验">
             {(Object.keys(tabs) as Tab[]).map((key) => (
               <button key={key} aria-pressed={key === tab} onClick={() => select(key)}>
@@ -34,12 +34,13 @@ export function LaboratoryPreview({ experimentId = 'exp-a', report, graph, onLoc
               </button>
             ))}
           </nav>
+          {graph && <span>{tab === 'A' ? '二维模拟 · 待作者复核' : '实拍报告 · 本机读取'}</span>}
         </header>
         {tab === 'A' ? (
           <>
             <div className={s.heading}>
               <h2>推理更快，误差一定更小吗？</h2>
-              <span>二维模拟 · 待作者复核</span>
+              {!graph && <span>二维模拟 · 待作者复核</span>}
             </div>
             <Simulation />
           </>

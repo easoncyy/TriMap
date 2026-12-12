@@ -1,0 +1,73 @@
+.plane {
+  position: absolute;
+  pointer-events: none;
+  inset: 0;
+  overflow: clip;
+  opacity: 0;
+  transition: opacity 0.32s ease;
+  contain: strict;
+}
+.plane i {
+  display: block;
+  position: absolute;
+  translate: -50% -50%;
+  width: 320px;
+  height: 320px;
+  background: radial-gradient(closest-side, #849eff30, transparent);
+  transition: transform 0.18s cubic-bezier(0.2, 0.76, 0.17, 1);
+}
+.plane[data-light='journeys'] i {
+  width: 390px;
+  height: 280px;
+  mask-image: radial-gradient(closest-side, black 20%, transparent);
+  background:
+    radial-gradient(closest-side, #91bfff29, transparent),
+    url('/visual/stars.webp') 44% 36% / 1050px auto;
+}
+.plane[data-light='search'] i {
+  background:
+    radial-gradient(closest-side, #7daaff22, transparent),
+    repeating-radial-gradient(circle, transparent 0 29px, #90ceff4d 30px, transparent 31px 36px);
+  mask-image: radial-gradient(closest-side, black, transparent);
+}
+.plane[data-light='lab'] {
+  z-index: 1;
+}
+.plane[data-light='lab'] i {
+  width: 520px;
+  height: 520px;
+  background:
+    linear-gradient(#8dedda36, #8dedda36) center / 1px 100% no-repeat,
+    linear-gradient(#8dedda36, #8dedda36) center / 100% 1px no-repeat,
+    radial-gradient(closest-side, #77efda17, transparent);
+  mask-image: radial-gradient(closest-side, black, transparent);
+}
+.plane[data-light='compare'] i {
+  width: 480px;
+  height: 190px;
+}
+.plane[data-light='compare'] i + i {
+  background: radial-gradient(closest-side, #fbba9429, transparent);
+}
+.plane[data-light='research'] i {
+  translate: 0 -50%;
+  margin-left: calc(var(--pad) + 6px);
+  width: 540px;
+  height: 200px;
+  background:
+    linear-gradient(#ffca9a, #ffca9a) left / 2px 100% no-repeat,
+    radial-gradient(ellipse 100% 50% at left, #ffbd7f30, transparent);
+  mask-image: linear-gradient(transparent, black, transparent);
+}
+.plane[data-light='reading'] i {
+  translate: 0 -50%;
+  width: 100%;
+  height: 76px;
+  background: linear-gradient(transparent, #98b1ff17 40% 60%, transparent);
+  transition-duration: 0.07s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .plane {
+    display: none;
+  }
+}

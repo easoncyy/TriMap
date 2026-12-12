@@ -1,5 +1,8 @@
 'use client';
 import styles from './study.module.css';
+import LunarDial from './LunarDial';
+import { useMotion } from '../visual/ObservatoryFrame';
+import { PointerLight } from './PointerLight';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   ArrowRight,
@@ -9,6 +12,7 @@ import {
   CornerDownLeft,
   Columns2,
   FlaskConical,
+  House,
   Library,
   Route,
   Search,
@@ -61,7 +65,17 @@ const tools = {
   research: [Library, 'Research'],
 } as const;
 
-function RouteChart({ journey, index, saved }: { journey: Journey; index: number; saved?: number }) {
+function RouteChart({
+  journey,
+  index,
+  saved,
+  onStart,
+}: {
+  journey: Journey;
+  index: number;
+  saved?: number;
+  onStart: Props['onStart'];
+}) {
   // Every star is a real station, coloured by its map. The ring marks the current stop.
   const points = journey.steps.map(({ node }, i) => ({
     x: 12 + (100 * i) / Math.max(1, journey.steps.length - 1),
@@ -70,17 +84,31 @@ function RouteChart({ journey, index, saved }: { journey: Journey; index: number
   }));
   const line = points.map((p) => p.x + ',' + p.y).join(' ');
   return (
-    <svg className={styles.chart} aria-hidden="true" viewBox="0 0 124 64" fill="none">
-      <polyline points={line} stroke="currentColor" />
-      <polyline points={line} pathLength="1" stroke="var(--highlight)" />
-      {points.map(({ x, y, color }, i) => (
-        <g key={i} transform={'translate(' + x + ' ' + y + ')'}>
-          {i === saved && <circle stroke={color} r="10" />}
-          <circle fill={color} opacity=".12" r="7" />
-          <path fill={color} d="M0 -5L3.6 0L0 5L-3.6 0Z" />
-        </g>
-      ))}
-    </svg>
+    <div className={styles.chart}>
+      <svg aria-hidden="true" viewBox="0 0 124 64" fill="none">
+        <polyline points={line} stroke="currentColor" />
+        <polyline points={line} pathLength="1" stroke="var(--highlight)" />
+        {points.map(({ x, y, color }, i) => (
+          <g key={i} transform={'translate(' + x + ' ' + y + ')'}>
+            {i === saved && <circle stroke={color} r="10" />}
+            <circle fill={color} opacity=".12" r="7" />
+            <path fill={color} d="M0 -5L3.6 0L0 5L-3.6 0Z" />
+          </g>
+        ))}
+      </svg>
+      {points.map(({ x, y }, i) => {
+        const title = '从第 ' + (i + 1) + ' 站开始 · ' + journey.steps[i].node.title;
+        return (
+          <button
+            key={i}
+            title={title}
+            aria-label={title}
+            style={{ left: (100 * x) / 124 + '%', top: (100 * y) / 64 + '%' }}
+            onClick={() => onStart(journey.id, i)}
+          />
+        );
+      })}
+    </div>
   );
 }
 
@@ -416,6 +444,8 @@ export function StudyDialog({
 }: Props) {
   const { study, onVisit } = nav;
   const dialog = useRef<HTMLDialogElement>(null);
+  const motion = useMotion();
+  const lunar = view === 'lab' || view === 'journeys';
   useEffect(() => {
     const el = dialog.current!;
     el.showModal();
@@ -432,6 +462,8 @@ export function StudyDialog({
       className={styles.dialog}
       data-laboratory={(view === 'lab' && !!renderLaboratory) || undefined}
       data-study-view={view}
+      data-has-moon={lunar || undefined}
+      data-still={motion.still || undefined}
       ref={dialog}
       aria-labelledby="study-title"
       onKeyDown={(e) => {
@@ -452,8 +484,11 @@ export function StudyDialog({
             {views[view]}
           </h2>
           <span aria-hidden="true">{label}</span>
-          <button aria-label="关闭窗口" onClick={onClose}>
-            <X size={18} />
+          <a className={styles.home} href="/" aria-label="返回首页">
+            <House size={16} aria-hidden="true" /> 首页
+          </a>
+          <button aria-label="关闭窗口，返回星图" title="关闭窗口，返回星图" onClick={onClose}>
+            返回星图 <X size={16} aria-hidden="true" />
           </button>
         </header>
         <nav aria-label="学习工具">
@@ -466,78 +501,84 @@ export function StudyDialog({
             );
           })}
         </nav>
-        <div className="study-body" key={view}>
-          {target && (
-            <button onClick={() => onOpen(view)}>
-              <ArrowLeft size={16} />
-              返回{views[view]}
-            </button>
-          )}
-          {view === 'search' && <SearchBox {...nav} recent={recent} />}
-          {view === 'journeys' && (
-            <>
-              {!study.journeys.length && <p>当前图谱没有完整的学习路线。可通过搜索浏览现有知识。</p>}
-              {study.journeys.map((j, i) => {
-                const saved = progress[j.id],
-                  finished = saved === j.steps.length;
-                return (
-                  <article key={j.id} className={styles.route} aria-labelledby={j.id}>
-                    <RouteChart journey={j} saved={saved} index={i} />
-                    <div>
-                      <small>
-                        {String(i + 1).padStart(2, '0')}　/　{j.steps.length} 站{finished ? ' · 已完成' : ''}
-                      </small>
-                      <h3 id={j.id}>{j.title}</h3>
-                      <p>{j.steps.map((s) => s.node.title).join(' · ')}</p>
-                    </div>
-                    <div>
-                      {saved !== undefined && !finished && (
-                        <button className="study-primary" onClick={() => onStart(j.id, saved)}>
-                          继续第 {saved + 1} 站 <ArrowRight size={16} />
+        {lunar && <LunarDial motion={motion} />}
+        <div className={styles.stage}>
+          <PointerLight mode={view} paused={motion.still} />
+          <div className="study-body" key={view}>
+            {target && (
+              <button onClick={() => onOpen(view)}>
+                <ArrowLeft size={16} />
+                返回{views[view]}
+              </button>
+            )}
+            {view === 'search' && <SearchBox {...nav} recent={recent} />}
+            {view === 'journeys' && (
+              <>
+                {!study.journeys.length && <p>当前图谱没有完整的学习路线。可通过搜索浏览现有知识。</p>}
+                {study.journeys.map((j, i) => {
+                  const saved = progress[j.id],
+                    finished = saved === j.steps.length;
+                  return (
+                    <article key={j.id} className={styles.route} aria-labelledby={j.id}>
+                      <RouteChart journey={j} saved={saved} index={i} onStart={onStart} />
+                      <div>
+                        <small>
+                          {String(i + 1).padStart(2, '0')}　/　{j.steps.length} 站
+                          {finished ? ' · 已完成' : ''}
+                        </small>
+                        <h3 id={j.id}>{j.title}</h3>
+                        <p>{j.steps.map((s) => s.node.title).join(' · ')}</p>
+                      </div>
+                      <div>
+                        {saved !== undefined && !finished && (
+                          <button className="study-primary" onClick={() => onStart(j.id, saved)}>
+                            继续第 {saved + 1} 站 <ArrowRight size={16} />
+                          </button>
+                        )}
+                        <button onClick={() => onStart(j.id, 0)}>
+                          {saved === undefined ? '开始学习' : '重新开始'} <ArrowRight size={16} />
                         </button>
-                      )}
-                      <button onClick={() => onStart(j.id, 0)}>
-                        {saved === undefined ? '开始学习' : '重新开始'} <ArrowRight size={16} />
-                      </button>
-                    </div>
-                  </article>
-                );
-              })}
-            </>
-          )}
-          {view === 'compare' && <Comparison {...nav} pair={pair} onPair={onPair} />}
-          {view === 'research' && !target && renderArchive?.(onVisit)}
-          {view === 'research' && (
-            <Research {...nav} key={target ? identity(target) : 'timeline'} target={target} />
-          )}
-          {view === 'lab' && renderLaboratory && !!experiments.length
-            ? renderLaboratory(target?.id)
-            : view === 'lab' && (
-                <>
-                  {!experiments.length && <p>当前图谱尚未登记实验。</p>}
-                  {experiments.map((e) => (
-                    <article key={e.id}>
-                      <small>
-                        {{ code: '代码运行', simulation: '模拟实验', device: '设备实验' }[e.kind]} ·{' '}
-                        {{ planned: '计划中', running: '进行中', completed: '已完成' }[e.state]} · {e.review}
-                      </small>
-                      <h3>{e.title}</h3>
-                      <p>{e.protocol}</p>
-                      {e.results.map((r) => (
-                        <section key={r.id}>
-                          <small>
-                            {r.recordedAt} · {r.review}
-                          </small>
-                          <p>{r.conditions}</p>
-                          <p>{r.observation}</p>
-                          <MediaList items={r.artifacts} />
-                        </section>
-                      ))}
-                      <Nodes {...nav} ids={e.nodeIds} />
+                      </div>
                     </article>
-                  ))}
-                </>
-              )}
+                  );
+                })}
+              </>
+            )}
+            {view === 'compare' && <Comparison {...nav} pair={pair} onPair={onPair} />}
+            {view === 'research' && !target && renderArchive?.(onVisit)}
+            {view === 'research' && (
+              <Research {...nav} key={target ? identity(target) : 'timeline'} target={target} />
+            )}
+            {view === 'lab' && renderLaboratory && !!experiments.length
+              ? renderLaboratory(target?.id)
+              : view === 'lab' && (
+                  <>
+                    {!experiments.length && <p>当前图谱尚未登记实验。</p>}
+                    {experiments.map((e) => (
+                      <article key={e.id}>
+                        <small>
+                          {{ code: '代码运行', simulation: '模拟实验', device: '设备实验' }[e.kind]} ·{' '}
+                          {{ planned: '计划中', running: '进行中', completed: '已完成' }[e.state]} ·{' '}
+                          {e.review}
+                        </small>
+                        <h3>{e.title}</h3>
+                        <p>{e.protocol}</p>
+                        {e.results.map((r) => (
+                          <section key={r.id}>
+                            <small>
+                              {r.recordedAt} · {r.review}
+                            </small>
+                            <p>{r.conditions}</p>
+                            <p>{r.observation}</p>
+                            <MediaList items={r.artifacts} />
+                          </section>
+                        ))}
+                        <Nodes {...nav} ids={e.nodeIds} />
+                      </article>
+                    ))}
+                  </>
+                )}
+          </div>
         </div>
       </div>
     </dialog>

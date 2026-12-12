@@ -1,6 +1,8 @@
 'use client';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, Maximize2 } from 'lucide-react';
+import { ArrowLeft, House, Maximize2 } from 'lucide-react';
+import { PointerLight } from '../research/PointerLight';
+import { useMotion } from '../visual/ObservatoryFrame';
 import type { CourseContext } from '../course-interfaces';
 import { createStudy, type Visit, type Study } from '../research/study';
 import { KnowledgeReader, RelationReader, Nodes, Section } from './Readers';
@@ -57,6 +59,7 @@ function ReadingIndex({ container }: { container: React.RefObject<HTMLDialogElem
 export function KnowledgeCard({ graph, selected, relation, onCompare, onVisit, onLocate, study }: Props) {
   const data = useMemo(() => study ?? createStudy(graph), [graph, study]);
   const [full, setFull] = useState(false);
+  const motion = useMotion();
   const dialog = useRef<HTMLDialogElement>(null);
   const scroll = useRef(new Map<string, number>());
   const key = (relation ? 'edge:' : 'node:') + (relation?.id || selected?.id);
@@ -90,6 +93,7 @@ export function KnowledgeCard({ graph, selected, relation, onCompare, onVisit, o
   );
   return (
     <div className={styles.reader} id="knowledge-body">
+      <PointerLight mode="reading" paused={motion.still || full} />
       <button className={styles.enlarge} onClick={() => setFull(true)}>
         <Maximize2 size={15} /> 全屏阅读
       </button>
@@ -102,12 +106,16 @@ export function KnowledgeCard({ graph, selected, relation, onCompare, onVisit, o
           onCancel={() => setFull(false)}
           onScroll={(e) => scroll.current.set(key, e.currentTarget.scrollTop)}
         >
+          <PointerLight mode="reading" paused={motion.still} />
           <header>
             <button onClick={() => setFull(false)}>
               <ArrowLeft size={16} />
               返回侧栏
             </button>
             <span>{relation?.label ?? selected?.title}</span>
+            <a href="/" aria-label="返回首页">
+              <House size={16} aria-hidden="true" /> 首页
+            </a>
           </header>
           <div className={styles.paper}>
             <ReadingIndex container={dialog} key={key} />

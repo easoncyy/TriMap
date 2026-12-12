@@ -6,11 +6,13 @@ import { ideal, sample } from '../../content/experiments/simulation';
 import { course } from '../../lib/course';
 import { Mark, MotionButton, useMotion } from './ObservatoryFrame';
 import { countPublished, type ObservatoryCounts } from './metrics';
+import OrbitAtlas, { type OrbitSnapshot } from './OrbitAtlas';
 import Atmosphere from './Atmosphere';
 import Dispersion from './Dispersion';
 import s from './observatory.module.css';
 
 type Props = {
+  startAtMap?: boolean;
   loadCounts?: (signal: AbortSignal) => Promise<ObservatoryCounts>;
   reducedMotion?: boolean;
   mapPath?: string;
@@ -26,11 +28,39 @@ const metrics = [
 
 // The same noiseless, constant-velocity preset used by the laboratory.
 // This preview is local. It never saves a run or changes a learner's settings.
-function DelayPreview() {
+function DelayPreview({ paused }: { paused: boolean }) {
   const [inference, setInference] = useState(ideal.inference);
+  const line = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (paused) return;
+    const beam = line.current!;
+    const lab = beam.closest('section')!;
+    function follow(event: PointerEvent) {
+      if (event.pointerType === 'mouse') {
+        const offset = Math.min(0.5, Math.max(-0.5, event.clientX / window.innerWidth - 0.5));
+        beam.style.transform = 'translateX(' + offset * 30 + 'vw)';
+      }
+    }
+    function reset() {
+      beam.style.transform = '';
+    }
+    lab.addEventListener('pointermove', follow, { passive: true });
+    lab.addEventListener('pointerleave', reset);
+    return () => {
+      lab.removeEventListener('pointermove', follow);
+      lab.removeEventListener('pointerleave', reset);
+      reset();
+    };
+  }, [paused]);
   const snapshot = sample({ ...ideal, inference }, 0);
   return (
     <div className={s.preview} role="group" aria-label="二维模拟，匀速直线，无噪声">
+      <div className={s.baseline} aria-hidden="true" ref={line}>
+        <div style={{ width: Math.min(50, snapshot.error * 0.7) + 'vw' }}>
+          <span>上次观测</span>
+          <span>当前位置</span>
+        </div>
+      </div>
       <div className={s.readout}>
         <div>
           <span>总延迟</span>
@@ -62,35 +92,14 @@ function DelayPreview() {
   );
 }
 
-function Statistics({ counts, loadCounts }: Pick<Props, 'counts' | 'loadCounts'>) {
-  const [stats, setStats] = useState(counts);
-  const [failed, setFailed] = useState(false);
-  useEffect(() => {
-    if (counts) return;
-    setFailed(false);
-    const controller = new AbortController();
-    const request = async () => {
-      const response = await fetch('/api/atlas?id=g65', { signal: controller.signal });
-      if (!response.ok) throw Error('Unavailable');
-      return countPublished(await response.json());
-    };
-    const pending = loadCounts ? loadCounts(controller.signal) : request();
-    pending
-      .then((value) => {
-        if (!controller.signal.aborted) setStats(value);
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) setFailed(true);
-      });
-    return () => controller.abort();
-  }, [counts, loadCounts]);
+function Statistics({ counts, failed }: { counts?: ObservatoryCounts; failed: boolean }) {
   if (failed) return <span role="status">图谱数据暂不可用</span>;
   return (
     <dl aria-label="研究规模" className={s.metrics}>
       {metrics.map(([key, name]) => (
         <div key={key}>
           <dt>{name}</dt>
-          <dd>{(counts ?? stats)?.[key] ?? '—'}</dd>
+          <dd>{counts?.[key] ?? '—'}</dd>
         </div>
       ))}
     </dl>
@@ -98,6 +107,7 @@ function Statistics({ counts, loadCounts }: Pick<Props, 'counts' | 'loadCounts'>
 }
 
 export default function ObservatoryHome({
+  startAtMap = false,
   reducedMotion,
   loadCounts,
   mapPath = '/map/',
@@ -105,6 +115,32 @@ export default function ObservatoryHome({
   cupJourney = 'journey-cup',
 }: Props) {
   const motion = useMotion(reducedMotion);
+  const [graph, setGraph] = useState<OrbitSnapshot>();
+  const [stats, setStats] = useState(counts);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    if (counts) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    async function load() {
+      if (loadCounts) {
+        const data = await loadCounts(signal);
+        if (!signal.aborted) setStats(data);
+        return;
+      }
+      const response = await fetch('/api/atlas?id=g65', { signal });
+      if (!response.ok) throw Error('Unavailable');
+      const data: OrbitSnapshot = await response.json();
+      if (!signal.aborted) {
+        setGraph(data);
+        setStats(countPublished(data));
+      }
+    }
+    load().catch(() => {
+      if (!signal.aborted) setFailed(true);
+    });
+    return () => controller.abort();
+  }, [counts, loadCounts]);
   const [open, setOpen] = useState(false);
   const [arrived, setArrived] = useState(false);
   const scrollToSection = (event: MouseEvent<HTMLAnchorElement>) => {
@@ -201,11 +237,14 @@ export default function ObservatoryHome({
               </span>
               向下探索
             </a>
-            <Statistics counts={counts} loadCounts={loadCounts} />
+            <Statistics counts={counts ?? stats} failed={failed} />
           </div>
         </section>
         <Dispersion mapPath={mapPath} paused={motion.still} />
-        <section className={s.research} aria-labelledby="research-heading">
+        {!counts && !loadCounts && (
+          <OrbitAtlas graph={graph} startAtMap={startAtMap} failed={failed} motion={motion} />
+        )}
+        <section id="lab" tabIndex={-1} className={s.research} aria-labelledby="research-heading">
           <div>
             <div className={s.kicker} lang="en">
               Research
@@ -223,7 +262,7 @@ export default function ObservatoryHome({
               </a>
             </div>
           </div>
-          <DelayPreview />
+          <DelayPreview paused={motion.still} />
         </section>
       </main>
       <footer className={s.footer}>

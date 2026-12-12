@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useId, useMemo, useState, type CSSProperties } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Download, Pause, Play, RotateCcw, StepForward } from 'lucide-react';
 import {
   type Config,
@@ -32,10 +32,8 @@ const cyan = '#a7bbff',
   green = '#70e2d1';
 type Point = Sample['target'];
 
-function Trajectory({ rows, frame, config: c }: { rows: Sample[]; frame: number; config: Config }) {
-  const r = rows[frame];
-  const { seen, predicted, target } = r;
-  // Fit the entire trajectory once, keeping x and y on the same metric scale.
+function projection(rows: Sample[], tolerance: number) {
+  // Fit every sample once at a common metric scale across the two axes.
   const points = rows.flatMap((v) => [v.target, v.predicted, v.seen]);
   const xs = points.map((v) => v.x),
     ys = points.map((v) => v.y);
@@ -43,11 +41,47 @@ function Trajectory({ rows, frame, config: c }: { rows: Sample[]; frame: number;
     right = Math.max(...xs),
     low = Math.min(...ys),
     high = Math.max(...ys);
-  const scale = Math.min(630 / (right - left + 2 * c.tolerance), 286 / (high - low + 2 * c.tolerance), 4);
+  const scale = Math.min(630 / (right - left + 2 * tolerance), 286 / (high - low + 2 * tolerance), 4);
   const x = (p: Point) => +(350 + (p.x - (left + right) / 2) * scale).toFixed(3);
   const y = (p: Point) => +(175 - (p.y - (low + high) / 2) * scale).toFixed(3);
-  const line = rows.map((v) => x(v.target) + ',' + y(v.target));
+  const path = rows.map(({ target }) => ({ x: x(target), y: y(target) }));
+  const line = path.map((p) => p.x + ',' + p.y);
   const bar = [10, 25, 50, 100, 200, 500].find((v) => scale * v >= 40) ?? 500;
+  return { x, y, line, path, scale, bar };
+}
+function Trajectory({
+  rows,
+  frame,
+  config: c,
+  onSeek,
+}: {
+  rows: Sample[];
+  frame: number;
+  config: Config;
+  onSeek: (frame: number) => void;
+}) {
+  const r = rows[frame];
+  const { seen, predicted, target } = r;
+  const { x, y, line, path, scale, bar } = useMemo(() => projection(rows, c.tolerance), [rows, c.tolerance]);
+  const [hover, preview] = useState<number>();
+  const stationary = c.speed === 0;
+  function track(event: React.PointerEvent<SVGPolylineElement>) {
+    const matrix = event.currentTarget.getScreenCTM();
+    if (!matrix) return;
+    const { x: px, y: py } = new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse());
+    let next = frame,
+      best = Infinity;
+    for (let i = 0; i < path.length; i++) {
+      // More than one pass can cross the same location. Favour the current pass.
+      const d = (path[i].x - px) ** 2 + (path[i].y - py) ** 2 + Math.min(16, Math.abs(i - frame) * 0.5);
+      if (d < best) {
+        next = i;
+        best = d;
+      }
+    }
+    preview(next);
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) onSeek(next);
+  }
   return (
     <svg
       role="img"
@@ -55,7 +89,20 @@ function Trajectory({ rows, frame, config: c }: { rows: Sample[]; frame: number;
       viewBox="0 0 700 350"
       className={s.plot}
     >
-      <polyline points={line.join(' ')} fill="none" stroke="#61788d" strokeWidth="2" strokeDasharray="4 7" />
+      <polyline
+        points={line.join(' ')}
+        fill="none"
+        stroke="#8da2c8"
+        strokeWidth="1.5"
+        strokeDasharray="4 7"
+      />
+      <polyline
+        points={line.slice(0, frame + 1).join(' ')}
+        fill="none"
+        stroke={green}
+        strokeOpacity=".13"
+        strokeWidth="10"
+      />
       <polyline points={line.slice(0, frame + 1).join(' ')} fill="none" stroke={green} strokeWidth="3" />
       <circle
         cx={x(target)}
@@ -94,6 +141,32 @@ function Trajectory({ rows, frame, config: c }: { rows: Sample[]; frame: number;
       <text x="18" y="316" fill="#b5c7d8" fontSize="17">
         {bar} mm
       </text>
+      {!stationary && hover !== undefined && (
+        <g aria-hidden="true">
+          <circle cx={path[hover].x} cy={path[hover].y} r="18" stroke="white" fill="#ffffff12" />
+          <text x="678" y="324" fill="#dde7fc" textAnchor="end" fontSize="21">
+            {(rows[hover].timeMs / 1000).toFixed(2)} s
+          </text>
+        </g>
+      )}
+      {!stationary && (
+        <polyline
+          className={s.scrub}
+          points={line.join(' ')}
+          fill="none"
+          stroke="transparent"
+          strokeWidth="32"
+          vectorEffect="non-scaling-stroke"
+          onPointerDown={(event) => {
+            if (!event.isPrimary || event.button !== 0) return;
+            event.currentTarget.setPointerCapture(event.pointerId);
+            track(event);
+          }}
+          onPointerMove={track}
+          onPointerLeave={() => preview(undefined)}
+          onLostPointerCapture={() => preview(undefined)}
+        />
+      )}
     </svg>
   );
 }
@@ -139,6 +212,7 @@ function save(config: Config, rows: Sample[]) {
 
 export function Simulation() {
   const prefix = useId();
+  const scene = useRef<HTMLDivElement>(null);
   const [c, set] = useState<Config>(turning);
   const [frame, seek] = useState(48);
   const [playing, play] = useState(false);
@@ -147,6 +221,14 @@ export function Simulation() {
     history = rows.slice(0, frame + 1);
   const stats = summarize(history);
   const end = frame === frames - 1;
+  const peak = useMemo(
+    () => rows.reduce((worst, r, i) => (rows[worst].error < r.error ? i : worst), 0),
+    [rows],
+  );
+  function jump(next: number) {
+    play(false);
+    seek(next);
+  }
   useEffect(() => {
     if (!playing) return;
     if (end) {
@@ -156,10 +238,15 @@ export function Simulation() {
     const timer = setInterval(() => seek((f) => Math.min(f + 1, frames - 1)), stepMs);
     const motion = matchMedia('(prefers-reduced-motion: reduce)');
     const stop = () => play(false);
+    const visibility = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) stop();
+    });
+    visibility.observe(scene.current!);
     motion.addEventListener('change', stop);
     document.addEventListener('visibilitychange', stop);
     return () => {
       clearInterval(timer);
+      visibility.disconnect();
       motion.removeEventListener('change', stop);
       document.removeEventListener('visibilitychange', stop);
     };
@@ -167,12 +254,7 @@ export function Simulation() {
   return (
     <>
       <div className={s.grid}>
-        <div className={s.scene}>
-          <div className={s.legend}>
-            <span style={{ color: green }}>● 真实目标</span>
-            <span style={{ color: cyan }}>□ 历史观测</span>
-            <span style={{ color: gold }}>◇ 预测位置</span>
-          </div>
+        <div className={s.scene} ref={scene}>
           <div className={s.field}>
             <div className={s.row}>
               <span>
@@ -182,7 +264,13 @@ export function Simulation() {
                 {current.within ? '阈值内' : '超出阈值'} · 观测距今 {fmt(current.ageMs)} ms
               </span>
             </div>
-            <Trajectory rows={rows} frame={frame} config={c} />
+            <Trajectory rows={rows} frame={frame} config={c} onSeek={jump} />
+            <div className={s.legend}>
+              <span style={{ color: green }}>● 真实目标</span>
+              <span style={{ color: cyan }}>□ 历史观测</span>
+              <span style={{ color: gold }}>◇ 预测位置</span>
+              {c.speed > 0 && <small>沿轨迹拖动选帧</small>}
+            </div>
           </div>
           <div className={s.seek}>
             <input
@@ -193,10 +281,7 @@ export function Simulation() {
               value={frame + 1}
               style={{ '--level': (frame / (frames - 1)) * 100 + '%' } as CSSProperties}
               aria-valuetext={`第 ${frame + 1} 帧，共 ${frames} 帧，${(current.timeMs / 1000).toFixed(2)} 秒`}
-              onChange={(e) => {
-                play(false);
-                seek(Number(e.target.value) - 1);
-              }}
+              onChange={(e) => jump(Number(e.target.value) - 1)}
             />
             <span>
               {frame + 1} / {frames}
@@ -213,27 +298,19 @@ export function Simulation() {
               {playing ? <Pause /> : <Play />}
               {playing ? '暂停' : end ? '重播' : '播放'}
             </button>
-            <button
-              disabled={end}
-              onClick={() => {
-                play(false);
-                seek(frame + 1);
-              }}
-            >
+            <button disabled={end} onClick={() => jump(frame + 1)}>
               <StepForward />
               单步
             </button>
-            <button
-              onClick={() => {
-                play(false);
-                seek(0);
-              }}
-            >
+            <button onClick={() => jump(0)}>
               <RotateCcw />
               重置
             </button>
             <span>{(current.timeMs / 1000).toFixed(2)} s</span>
-            <button onClick={() => save(c, history)}>
+            <button title={'跳至全程最大误差 · 第 ' + (peak + 1) + ' 帧'} onClick={() => jump(peak)}>
+              定位峰值
+            </button>
+            <button title="导出 JSON" onClick={() => save(c, history)}>
               <Download />
               导出 JSON
             </button>

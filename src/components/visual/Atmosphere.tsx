@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
+import LunarSphere from './LunarSphere';
 import { lightField } from './light-field';
 import s from './observatory.module.css';
 
@@ -133,12 +134,14 @@ export default function Atmosphere({ paused }: { paused: boolean }) {
   }, [paused]);
 
   return (
-    <div className={s.scene} aria-hidden="true">
-      <canvas className={s.gas} ref={canvas} />
+    <div className={s.scene}>
+      <canvas aria-hidden="true" className={s.gas} ref={canvas} />
       <div className={s.stars} />
       <div className={s.system}>
-        <div className={s.moon} />
-        <svg className={s.orbit} viewBox="-500 -500 1000 1000" fill="none">
+        <div className={s.moon}>
+          <LunarSphere variant="hero" paused={paused} />
+        </div>
+        <svg aria-hidden="true" className={s.orbit} viewBox="-500 -500 1000 1000" fill="none">
           <defs>
             <linearGradient id="inclination">
               <stop stopColor="#dccaff" stopOpacity=".08" />

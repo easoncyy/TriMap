@@ -78,26 +78,46 @@ export default function GraphCanvas({motion,nodes:incoming=[],active=true,orbitA
  const prismCenter=opticalOffset('spectral');
  const pivotX=(source?.position.x??0)+prismCenter.x,pivotY=(source?.position.y??0)+prismCenter.y;
  const pivot=useMemo(()=>({x:pivotX,y:pivotY}),[pivotX,pivotY]);
+ // React Flow preserves the identity of unchanged nodes during a drag. Keep that
+ // property through projection, including mirrors whose beam angle did not move.
+ const projection=useMemo(()=>({
+  nodes:new WeakMap<Node,{node:Node;center:Point}>(),
+  mirrors:new WeakMap<Node,Node>(),
+ }),[pivot,angle]);
+ const endpoints=useMemo(()=>{
+  const sources=new Map<string,string>(),targets=new Map<string,string>();
+  for(const edge of props.edges??[]){sources.set(edge.target,edge.source);targets.set(edge.source,edge.target);}
+  return {sources,targets};
+ },[props.edges]);
  const projected=useMemo(()=>{
   if(!orbitEnabled||angle===0)return nodes;
   const centers=new Map<string,Point>();
   const result=nodes.map(n=>{
+   const cached=projection.nodes.get(n);
+   if(cached){centers.set(n.id,cached.center);return cached.node;}
    const offset=opticalOffset(n.type);
    const center={x:n.position.x+offset.x,y:n.position.y+offset.y};
    const p=n.data.lightSource?{...center,scale:1,depth:0}:projectOrbit(center,pivot,angle);
    centers.set(n.id,p);
-   return {...n,position:{x:p.x-offset.x,y:p.y-offset.y},zIndex:Math.round(500+450*Math.tanh(p.depth/1000)),data:{...n.data,orbitScale:p.scale}};
+   const node={...n,position:{x:p.x-offset.x,y:p.y-offset.y},zIndex:Math.round(500+450*Math.tanh(p.depth/1000)),data:{...n.data,orbitScale:p.scale}};
+   projection.nodes.set(n,{node,center:p});
+   return node;
   });
-  const sources=new Map<string,string>(),targets=new Map<string,string>();
-  for(const edge of props.edges??[]){sources.set(edge.target,edge.source);targets.set(edge.source,edge.target);}
+  const {sources,targets}=endpoints;
   return result.map(n=>{
    if(n.type!=='mirror')return n;
    const a=centers.get(sources.get(n.id)??''),b=centers.get(targets.get(n.id)??'');
-   return a&&b?{...n,data:{...n.data,angle:mirrorAngle(a,centers.get(n.id)!,b)}}:n;
+   if(!a||!b)return n;
+   const tilt=mirrorAngle(a,centers.get(n.id)!,b);
+   const cached=projection.mirrors.get(n);
+   if(cached?.data.angle===tilt)return cached;
+   const mirror={...n,data:{...n.data,angle:tilt}};
+   projection.mirrors.set(n,mirror);
+   return mirror;
   });
- },[nodes,pivot,angle,props.edges,orbitEnabled]);
+ },[nodes,pivot,angle,endpoints,projection,orbitEnabled]);
  function layoutPoint(id:string,type:string|undefined,position:Point){
-  if(!orbitEnabled||id===source?.id)return position;
+  if(!orbitEnabled||angleRef.current===0||id===source?.id)return position;
   const offset=opticalOffset(type);
   const p=projectOrbit({x:position.x+offset.x,y:position.y+offset.y},pivot,-angleRef.current);
   return {x:p.x-offset.x,y:p.y-offset.y};
@@ -153,6 +173,11 @@ export default function GraphCanvas({motion,nodes:incoming=[],active=true,orbitA
  const paintedCamera=useRef<Viewport|null>(null);
  const visibleLabels=useRef<HTMLElement[]>([]);
  const trackedZoom=useRef(0);
+ const labelAnimations=useRef(new Set<Animation>());
+ function stopLabelMotion(){
+  for(const animation of labelAnimations.current)animation.cancel();
+  labelAnimations.current.clear();
+ }
  const canvasSize=useRef({width:0,height:0});
  const cameraSettle=useRef<ReturnType<typeof setTimeout>|null>(null);
  function settleCamera(){
@@ -162,13 +187,14 @@ export default function GraphCanvas({motion,nodes:incoming=[],active=true,orbitA
    latestDraw.current();
   },160);
  }
- useEffect(()=>()=>{if(cameraSettle.current)clearTimeout(cameraSettle.current);},[]);
+ useEffect(()=>()=>{stopLabelMotion();if(cameraSettle.current)clearTimeout(cameraSettle.current);},[]);
  const inCameraMotion=useRef(false);
  function followCamera(view:Viewport){
   const base=paintedCamera.current,host=container.current;
   if(cloudSize.current)cloudSize.current.style.transform=`scale(${cursorCloudScale(view.zoom)})`;
   if(!base||!host)return;
   if(!host.classList.contains('camera-travel'))host.classList.add('camera-travel');
+  stopLabelMotion();
   // Use the same continuous text scale during camera travel and settled placement.
   // Only labels that were placed at the last settled view need tracking.
   if(trackedZoom.current!==view.zoom){
@@ -187,6 +213,7 @@ export default function GraphCanvas({motion,nodes:incoming=[],active=true,orbitA
  const measuredZoom=useRef(0);
  const surface=useRef<ReturnType<typeof createPrismSurface>|null>(null);
  function arrangeLabels(){
+  if(dragging.current||inCameraMotion.current)return;
   cancelAnimationFrame(labelFrame.current);
   labelFrame.current=requestAnimationFrame(()=>{
    const host=container.current;if(!host||host.inert||!instance)return;
@@ -201,6 +228,12 @@ export default function GraphCanvas({motion,nodes:incoming=[],active=true,orbitA
     }
    }
    if(cloudSize.current)cloudSize.current.style.transform=`scale(${cursorCloudScale(zoom)})`;
+   // Only animate the final change of collision slot after zoom. Stop before
+   // the next measurement so an in-flight offset can never distort the solver.
+   stopLabelMotion();
+   const easeLabels=paintedCamera.current && paintedCamera.current.zoom!==zoom && !motion.still && !reduced();
+   const previousOffsets=new Map<HTMLElement,string>();
+   if(easeLabels)for(const el of visibleLabels.current)previousOffsets.set(el,el.style.translate);
    paintedCamera.current=view;
    for(const label of visibleLabels.current)label.style.removeProperty('transform');
    trackedZoom.current=zoom;
@@ -322,6 +355,14 @@ export default function GraphCanvas({motion,nodes:incoming=[],active=true,orbitA
     if(!result){el.style.removeProperty('translate');return;}
     const x=(result.x-box.x)/zoom,y=(result.y-box.y)/zoom;
     el.style.translate=`${x}px ${y}px`;
+    const previous=previousOffsets.get(el);
+    if(previous && previous!==el.style.translate){
+     const [ox,oy]=previous.split(' ').map(parseFloat);
+     if(Math.hypot(ox-x,oy-y)*zoom<1)return;
+     const shift=el.animate([{translate:previous},{translate:el.style.translate}],{duration:110,easing:'ease-out'});
+     labelAnimations.current.add(shift);
+     shift.onfinish=()=>labelAnimations.current.delete(shift);
+    }
    });
    if(leaders.current){
     leaders.current.replaceChildren(...leaderLines.map(({a,b,owner,priority})=>{const line=document.createElementNS('http://www.w3.org/2000/svg','line');for(const [key,value] of Object.entries({x1:a.x,y1:a.y,x2:b.x,y2:b.y}))line.setAttribute(key,String(value));line.dataset.owner=owner;line.classList.toggle('priority-leader',priority);return line;}));
@@ -373,10 +414,24 @@ export default function GraphCanvas({motion,nodes:incoming=[],active=true,orbitA
   fitted.current=true;if(!pendingReveal.current)fitAll();
  },[nodes,instance]);
 
+ function selectOnly(id:string){
+  setNodes(ns=>{
+   let changed=false;
+   const next=ns.map(node=>{
+    const selected=node.id===id;
+    if(Boolean(node.selected)===selected)return node;
+    changed=true;
+    return {...node,selected};
+   });
+   return changed?next:ns;
+  });
+ }
  function changeNodes(changes:NodeChange[]){
   const selection=changes.find(c=>c.type==='select'&&c.selected);
-  if(selection?.type==='select')setNodes(ns=>ns.map(n=>({...n,selected:n.id===selection.id})));
+  if(selection?.type==='select')selectOnly(selection.id);
   const allowed=changes.filter(c=>c.type!=='position'||(c.id!==canceledDrag.current&&(!dragging.current||c.id===dragging.current)));
+  if(!allowed.length)return;
+  if(!orbitEnabled||angleRef.current===0){onNodesChange(allowed);return;}
   onNodesChange(allowed.map(c=>c.type==='position'&&c.position?{...c,position:layoutPoint(c.id,nodes.find(n=>n.id===c.id)?.type,c.position)}:c));
  }
  useEffect(()=>{
@@ -452,7 +507,7 @@ export default function GraphCanvas({motion,nodes:incoming=[],active=true,orbitA
   }} onMoveEnd={(event,view)=>{
    if(!pinching.current && snapTarget.current===null){settleCamera();publishView();}
    props.onMoveEnd?.(event,view);
-  }} multiSelectionKeyCode={null} selectionKeyCode={null} selectionOnDrag={false} onNodeDragStart={(event,node,items)=>{canceledDrag.current=null;originalPosition.current=nodes.find(n=>n.id===node.id)?.position??null;dragging.current=node.id;container.current?.classList.add('dragging-object');autoFit.current=false;setNodes(ns=>ns.map(n=>({...n,selected:n.id===node.id})));props.onNodeDragStart?.(event,node,items);}} onNodeDragStop={(event,node,items)=>{if(node.id===canceledDrag.current)return;const original=(n:Node)=>({...n,position:layoutPoint(n.id,n.type,n.position)});props.onNodeDragStop?.(event,original(node),items.map(original));dragging.current=null;arrangeLabels();}} onInit={flow=>{setInstance(flow);props.onInit?.(flow);}} nodes={projected} onNodesChange={changeNodes}>
+  }} multiSelectionKeyCode={null} selectionKeyCode={null} selectionOnDrag={false} onNodeDragStart={(event,node,items)=>{canceledDrag.current=null;originalPosition.current=nodes.find(n=>n.id===node.id)?.position??null;dragging.current=node.id;container.current?.classList.add('dragging-object');autoFit.current=false;selectOnly(node.id);props.onNodeDragStart?.(event,node,items);}} onNodeDragStop={(event,node,items)=>{if(node.id===canceledDrag.current)return;const original=(n:Node)=>({...n,position:layoutPoint(n.id,n.type,n.position)});props.onNodeDragStop?.(event,original(node),items.map(original));dragging.current=null;arrangeLabels();}} onInit={flow=>{setInstance(flow);props.onInit?.(flow);}} nodes={projected} onNodesChange={changeNodes}>
    {props.children}<PlanetaryOrbits nodes={nodes}/><Controls showZoom={false} showInteractive={false} onFitView={fitAll}>
     <ControlButton aria-label="Zoom In" title="放大" onClick={()=>stepZoom(1)}><Plus/></ControlButton>
     <ControlButton aria-label="Zoom Out" title="缩小" onClick={()=>stepZoom(-1)}><Minus/></ControlButton>

@@ -1,1 +1,22 @@
-import {mapKeys} from '../src/lib/map-link';import React from 'react';import {createRoot} from 'react-dom/client';import Atlas from '../src/components/Atlas';import ObservatoryHome from '../src/components/visual/ObservatoryHome';import GalaxyGateway from '../src/components/GalaxyGateway';import '../src/app/globals.css';import '../src/app/optical.css';import '../src/app/typography.css';import '../src/app/gateway.css';const mapPath=['/map','/map/'].includes(location.pathname)||mapKeys.some(key=>new URLSearchParams(location.search).has(key));createRoot(document.getElementById('root')!).render(mapPath?<Atlas/>:new URLSearchParams(location.search).get('gateway')==='classic'?<GalaxyGateway/>:<ObservatoryHome/>);
+import { mapKeys, needsWorkbench } from '../src/lib/map-link';
+import React from 'react';
+import { createRoot } from 'react-dom/client';
+import Atlas from '../src/components/Atlas';
+import ObservatoryHome from '../src/components/visual/ObservatoryHome';
+import GalaxyGateway from '../src/components/GalaxyGateway';
+import '../src/app/globals.css';
+import '../src/app/optical.css';
+import '../src/app/typography.css';
+import '../src/app/gateway.css';
+
+const params = new URLSearchParams(location.search);
+const mapPath = ['/map', '/map/'].includes(location.pathname) || mapKeys.some((key) => params.has(key));
+createRoot(document.getElementById('root')!).render(
+  mapPath && needsWorkbench(params) ? (
+    <Atlas />
+  ) : !mapPath && params.get('gateway') === 'classic' ? (
+    <GalaxyGateway />
+  ) : (
+    <ObservatoryHome startAtMap={mapPath} />
+  ),
+);

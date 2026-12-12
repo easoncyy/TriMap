@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ArrowUpRight } from 'lucide-react';
-import OrbitalBloom from './OrbitalBloom';
+import AccretionDisk from './AccretionDisk';
 import s from './observatory.module.css';
 
 const fields = [
@@ -13,8 +13,8 @@ export default function Dispersion({ mapPath, paused }: { mapPath: string; pause
   const [active, setActive] = useState(0);
   return (
     <section id="lenses" tabIndex={-1} className={s.lenses} aria-labelledby="lens-heading">
-      <div className={s.flower}>
-        <OrbitalBloom lens={fields[active][0]} paused={paused} />
+      <div className={s.accretion}>
+        <AccretionDisk lens={fields[active][0]} paused={paused} />
       </div>
       <div className={s.lensText}>
         <div className={s.kicker} lang="en">

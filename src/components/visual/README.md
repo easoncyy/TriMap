@@ -20,7 +20,7 @@ ATLAS_DB_FILE="$(mktemp -d)/atlas.sqlite" npm run start -- --port 3217
 
 | 位置 | 导出和参数 | 责任 |
 | --- | --- | --- |
-| 首页 | ObservatoryHome，接受可选 counts、mapPath、cupJourney、reducedMotion、loadCounts(signal) | 推荐向首屏直接传 countPublished(已发布图谱)。缺省请求 G65，加载中显示横线，失败显示提示。保留原站其他图谱与管理入口。 |
+| 首页 | ObservatoryHome，接受可选 counts、mapPath、cupJourney、reducedMotion、loadCounts(signal) | 正式路由仅传 startAtMap，首页和星图复用一次 G65 已发布快照。独立静态演示可传 counts 或 loadCounts 跳过在线星图。 |
 | 地图外层 | ObservatoryFrame，传 lens、reducedMotion、children、可选 addedNodeIds | 包裹 Atlas。addedNodeIds 为明确新增的节点 ID 集合。只有变更记录而无法判定新增时省略，不推断新增。 |
 | Atlas 的 nodeTypes 和 edgeTypes | KnowledgePrism、RoutingMirror、SpectralEdge | 在 Atlas 的导入处切换。保留原 OpticalNodes、SpectralEdge 文件供包装器复用。React Flow 持有布局和选中状态。 |
 | 阅读或独立实验页 | ReadingSurface，传 VisualProps、title、children、可选 mapHref | 子组件已有一级标题时传空 title。地图内已有 Frame 的局部阅读样式，无须叠加页面导航。 |
@@ -32,7 +32,10 @@ ATLAS_DB_FILE="$(mktemp -d)/atlas.sqlite" npm run start -- --port 3217
 ## 星云与交互
 
 - 首页由 Atmosphere 叠加月面与轨道。light-field.ts 以本地星云纹理绘制动态光流，指针余辉同步到标题。无 WebGL 2 时保留静态底图和可用的文字入口。小屏单独加载较小的月面和星云贴图。
-- Dispersion 中的三个链接直接打开地图。OrbitalBloom 在进入视口时绽放，悬停或用键盘聚焦链接可切换颜色。系统减少动态或手动暂停时直接显示展开形态。首页和工作台共享浏览器动效选择，标签页隐藏时停止绘制。
+- Dispersion 中的三个链接直接打开地图。AccretionDisk 在进入视口时从星尘聚合成吸积盘，悬停或用键盘聚焦链接可切换颜色。系统减少动态或手动暂停时直接显示展开形态。首页和工作台共享浏览器动效选择，标签页隐藏时停止绘制。
+- 首页首次打开时，LunarSphere 将流动色带凝聚成月球，支持左右拖动和方向键，着色器与 Canvas 降级渲染器共用 [月面材质](../../../public/visual/lunar-sources.md)。启用减少动态或暂停时，跳过凝聚，保留主动操作。
+- 标准 G65 链接进入 OrbitAtlas。月球和知识卡片沿同一角度旋转。OrbitStage 只更新可见站点的投影，松手后才写入焦点。上下滑动仍由浏览器滚动页面。首页、三张地图、学习路线与实验室共用导航和暂停偏好。
+- 带 view=graph、mode、edge、root 或 all 的链接继续打开关系工作台。个人图谱与共享样例始终保留原入口。星图中的关系图谱链接保留当前地图及知识点。工作台可通过左上角返回星图或首页。
 - 首页的推理延迟滑块调用已有模拟模块的 ideal 和 sample，固定匀速直线、无噪声、沿用历史位置。仅改变本页演示，不写入实验结果或改动实验室参数。
 - 桌面沿用 GraphCanvas 的玻璃渲染。拖动、触屏及无 WebGL 时使用具有相同棱面的 SVG。减少动态时停用漂移并保留静态星云。触屏使用静态近景，减少图层重绘。
 - G65 色散图谱首次生成和显式自动布局区分横屏与窄竖屏，折射与其他图谱保留原布局。旋转设备不会重置已保存位置。远景只显示可容纳的标签，优先保留选中项。折叠的关系镜以较淡的光线标识，仍可独立拖动。
