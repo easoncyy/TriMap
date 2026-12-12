@@ -1,0 +1,427 @@
+.controls,
+.journey header,
+.journey footer,
+.dialog > div > header,
+.dialog > div > nav,
+.region {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.controls {
+  flex-wrap: nowrap;
+  flex: none;
+}
+.controls button,
+.journey button,
+.region button,
+.reader button,
+.dialog:not([data-laboratory]) button,
+.dialog > div > nav button,
+.dialog > div > header button,
+.full button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1px solid var(--atlas-line);
+  border-radius: var(--atlas-radius, 5px);
+  background: transparent;
+  color: inherit;
+  padding: 6px 12px;
+  min-height: 38px;
+  cursor: pointer;
+  font-size: 14px;
+  line-height: 1.45;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.controls button {
+  white-space: nowrap;
+}
+.journey,
+.region {
+  background: var(--atlas-chrome);
+  color: var(--atlas-ink);
+  border-bottom: 1px solid var(--atlas-line);
+  padding: 10px clamp(12px, 3vw, 40px);
+  max-height: 34dvh;
+  overflow: auto;
+  flex: none;
+  font-size: 14px;
+  line-height: 1.65;
+  overscroll-behavior: contain;
+}
+.journey header strong {
+  color: var(--lens);
+  font-size: 16px;
+}
+.journey header button,
+.dialog > div > header button {
+  margin-left: auto;
+}
+.journey progress {
+  display: block;
+  width: 100%;
+  height: 4px;
+  accent-color: var(--lens);
+  margin: 5px 0 10px;
+}
+.journey p,
+.journey footer {
+  margin: 5px 0 0;
+}
+.journey small {
+  color: var(--atlas-muted);
+  margin-left: auto;
+}
+.journey :global(.study-prompt) {
+  color: var(--atlas-focus);
+}
+.lit {
+  filter: drop-shadow(0 0 7px var(--lens));
+}
+.ray {
+  filter: drop-shadow(0 0 4px var(--lens));
+}
+.dim:not(:hover, :focus-within, :global(.selected)) {
+  opacity: 0.33 !important;
+}
+.dialog,
+.full {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  max-height: 92dvh;
+  width: min(740px, 95vw);
+  max-width: 100vw;
+  background: var(--atlas-reading);
+  color: var(--atlas-reading-ink);
+  padding: 0;
+  border: 1px solid var(--atlas-line);
+  border-radius: 10px;
+  font: inherit;
+  color-scheme: dark;
+  line-height: 1.75;
+  overscroll-behavior: contain;
+}
+.dialog::backdrop,
+.full::backdrop {
+  background: #03080dc4;
+}
+.dialog > div {
+  display: flex;
+  flex-direction: column;
+  max-height: 90dvh;
+}
+.dialog > div > header,
+.dialog > div > nav,
+.dialog :global(.study-body) {
+  padding: 14px clamp(14px, 4vw, 28px);
+}
+.dialog > div > header {
+  padding-bottom: 4px;
+}
+.dialog > div > header button {
+  width: 44px;
+}
+.dialog > div > nav {
+  border-bottom: 1px solid var(--atlas-line);
+}
+.dialog :global(.study-body) {
+  overflow: auto;
+  min-height: 0;
+  scroll-padding: 14px;
+  overscroll-behavior: contain;
+}
+.dialog:not([data-laboratory]) article,
+.reader section,
+.dialog:not([data-laboratory]) section {
+  border-top: 1px solid var(--atlas-reading-line);
+  margin: 16px 0 0;
+  padding: 15px 0 0;
+}
+.dialog article:first-child,
+.reader section:first-child {
+  border: none;
+  margin-top: 0;
+  padding-top: 0;
+}
+.dialog h2,
+.full h2 {
+  font-size: 22px;
+  line-height: 1.4;
+  margin: 0;
+}
+.dialog h3,
+.reader h3 {
+  font-size: 16px;
+  margin: 0 0 5px;
+  color: inherit;
+  letter-spacing: 0;
+}
+.dialog p,
+.reader p,
+.reader pre {
+  font-size: 15px;
+  line-height: 1.85;
+  white-space: pre-wrap;
+  color: inherit;
+  margin: 6px 0 12px;
+}
+.reader,
+.dialog {
+  overflow-wrap: anywhere;
+  line-height: 1.8;
+}
+.reader button,
+.dialog:not([data-laboratory]) :global(.study-body) button {
+  margin: 3px 5px 3px 0;
+}
+.dialog small,
+.reader small {
+  display: block;
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--atlas-reading-muted);
+}
+.dialog a,
+.reader a {
+  display: block;
+  line-height: 1.65;
+  margin: 6px 0;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  color: var(--atlas-focus);
+  overflow-wrap: anywhere;
+}
+.dialog:not([data-laboratory]) input,
+.dialog:not([data-laboratory]) select {
+  display: block;
+  width: 100%;
+  min-height: 46px;
+  margin: 6px 0 12px;
+  min-width: 0;
+  background: var(--atlas-chrome);
+  color: var(--atlas-ink);
+  border: 1px solid var(--atlas-line);
+  border-radius: 5px;
+  padding: 8px 10px;
+  font-size: 16px;
+}
+.dialog button[role='option'] {
+  display: grid;
+  grid-template-columns: 85px 1fr;
+  width: 100%;
+  padding: 10px;
+  border-color: transparent;
+  min-height: 44px;
+}
+.dialog button[role='option'][aria-selected='true'],
+.dialog > div > nav button[aria-pressed='true'],
+.journey :global(.study-primary),
+.dialog :global(.study-primary) {
+  color: var(--atlas-ink);
+  border-color: var(--lens);
+  background: color-mix(in srgb, var(--lens) 14%, var(--atlas-chrome));
+}
+.dialog :global(.study-columns) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+.dialog :global(.study-columns) > div {
+  min-width: 0;
+}
+.reader figure,
+.dialog figure {
+  margin: 12px 0;
+}
+.reader img,
+.dialog img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.reader :global(.study-table) {
+  overflow: auto;
+}
+.reader table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 14px;
+}
+.reader :is(td, th) {
+  border: 1px solid var(--atlas-line);
+  padding: 8px;
+  text-align: left;
+  min-width: 6em;
+}
+.full {
+  height: 100dvh;
+  max-height: 100dvh;
+  width: 100vw;
+  border: none;
+  border-radius: 0;
+  overflow: auto;
+}
+.full article,
+.full > div {
+  max-width: 750px;
+  margin: auto;
+  padding: 16px 24px 48px;
+}
+.full > div {
+  position: sticky;
+  top: 0;
+  background: inherit;
+  padding-bottom: 8px;
+}
+.full article p {
+  font-size: 17px;
+  line-height: 2;
+}
+:is(.controls, .journey, .region, .reader, .dialog) button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+:is(.controls, .journey, .region, .reader, .dialog) :is(button, a, select, input):focus-visible {
+  outline: 2px solid var(--atlas-focus);
+  outline-offset: 2px;
+}
+:is(.controls, .journey, .region, .reader, .dialog) button:enabled:hover {
+  border-color: var(--atlas-focus);
+  background: var(--atlas-raised);
+}
+@media (max-width: 1100px) {
+  .controls button {
+    padding: 5px 7px;
+  }
+  .controls span {
+    display: none;
+  }
+}
+@media (max-width: 767px) {
+  .dialog {
+    max-height: 100dvh;
+    height: 100dvh;
+    width: 100vw;
+    border-radius: 0;
+    border: none;
+  }
+  .dialog > div {
+    max-height: 100dvh;
+    padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+  }
+  .dialog > div > nav {
+    gap: 4px;
+    padding-top: 6px;
+    padding-bottom: 6px;
+  }
+  .dialog > div > nav button {
+    flex: 1 1 auto;
+    padding-inline: 6px;
+  }
+  .reader .enlarge {
+    display: none;
+  }
+  .journey {
+    max-height: 35dvh;
+    padding-block: 6px;
+    font-size: 13px;
+  }
+  .journey small {
+    margin-left: 0;
+  }
+  .journey button,
+  .controls button,
+  .dialog:not([data-laboratory]) button,
+  .dialog > div > nav button,
+  .dialog > div > header button,
+  .reader button {
+    min-height: 44px;
+    padding-inline: 8px;
+  }
+  .controls button {
+    min-width: 44px;
+    font-size: 13px;
+  }
+  .controls button:first-child svg {
+    display: none;
+  }
+}
+@media (max-width: 1160px) {
+  :global(.topbar) :global(.header-actions):has(.controls) {
+    min-width: 0;
+    overflow-x: auto;
+    scroll-padding-inline: 6px;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+  }
+  :global(.header-actions):has(.controls) > button {
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+}
+@media (max-width: 767px) {
+  :global(.has-detail) .journey {
+    max-height: 106px;
+  }
+  :global(.has-detail) .journey :is(progress, div[aria-live]) {
+    display: none;
+  }
+  :global(.has-detail) .journey footer {
+    flex-wrap: nowrap;
+    overflow: auto;
+    white-space: nowrap;
+  }
+  :global(.has-detail) .journey footer button {
+    flex: none;
+  }
+  :global(.has-detail) .journey footer small {
+    display: none;
+  }
+}
+.dialog h2:focus-visible {
+  outline: 2px solid var(--atlas-focus);
+  outline-offset: 3px;
+}
+.dialog dt {
+  font-weight: 650;
+  color: var(--atlas-focus);
+}
+.dialog dd {
+  margin: 0 0 12px;
+}
+.dialog[data-laboratory] {
+  width: min(1200px, 98vw);
+}
+.dialog[data-laboratory] :global(.study-body) {
+  padding: 0;
+}
+
+@media (max-width: 1000px) {
+  :global(.studio.observatory-workspace .topbar):has(.controls) :global(.brand) small {
+    display: none;
+  }
+}
+@media (max-width: 500px) {
+  :global(.studio.observatory-workspace .topbar):has(.controls) {
+    flex-wrap: wrap;
+    height: auto;
+    padding: 0 10px;
+    gap: 0;
+  }
+  :global(.studio.observatory-workspace .topbar) :global(.header-actions):has(.controls) {
+    display: contents;
+  }
+  :global(.studio.observatory-workspace .topbar):has(.controls) .controls {
+    flex-basis: calc(100% - 98px);
+    justify-content: flex-end;
+  }
+  .controls span {
+    display: inline;
+  }
+}

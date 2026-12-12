@@ -1,0 +1,472 @@
+.lab {
+  --line: var(--atlas-line, #243649);
+  --panel: var(--atlas-chrome, #0d151e);
+  --ink: var(--atlas-ink, #eaf2f8);
+  --dim: #aec1d1;
+  --blue: #72d6ff;
+  color-scheme: dark;
+  color: var(--ink);
+  background: var(--atlas-canvas, #080d13);
+  font:
+    15px/1.55 'PingFang SC',
+    'Microsoft YaHei',
+    system-ui,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  min-height: 100dvh;
+  padding: 0 clamp(16px, 4vw, 64px) 32px;
+}
+.lab * {
+  box-sizing: border-box;
+}
+.wrap {
+  max-width: 1200px;
+  margin: auto;
+}
+.header,
+.heading,
+.row,
+.links,
+.legend,
+.playback,
+.evidence li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.header,
+.heading,
+.row,
+.evidence li {
+  justify-content: space-between;
+}
+.header {
+  border-bottom: 1px solid var(--line);
+  padding: 12px 0;
+}
+.header h1,
+.heading h2,
+.evidence h2 {
+  margin: 0;
+  font-weight: 550;
+  line-height: 1.45;
+}
+.header h1 {
+  font-size: clamp(22px, 2.5vw, 32px);
+  letter-spacing: 0.04em;
+}
+.header nav {
+  display: flex;
+  gap: 8px;
+}
+.lab :is(button, select, summary, a) {
+  min-height: 44px;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+  border-radius: 6px;
+}
+.lab :is(button, select) {
+  background: transparent;
+  color: var(--ink);
+  padding: 0 12px;
+  border: 1px solid #385068;
+}
+.lab button,
+.links a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition:
+    background 0.15s,
+    transform 0.15s;
+}
+.lab button svg {
+  width: 16px;
+  height: 16px;
+}
+.lab nav button {
+  border-color: transparent;
+  color: var(--dim);
+}
+.lab button[aria-pressed='true'] {
+  background: #173248;
+  color: var(--blue);
+}
+.lab button.primary {
+  background: var(--blue);
+  color: #061822;
+}
+.lab button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.lab button:enabled:hover {
+  background: #254059;
+  transform: translateY(-1px);
+}
+.lab button.primary:hover {
+  background: #a6e6ff;
+}
+.lab button:enabled:active {
+  transform: translateY(1px);
+}
+.lab :is(button, select, summary, input, a):focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 3px;
+}
+.heading {
+  padding: 24px 0 20px;
+}
+.heading h2,
+.evidence h2 {
+  font-size: clamp(20px, 2.1vw, 26px);
+}
+.heading span,
+.row,
+.stats dt,
+.links,
+.playback span,
+.evidence code {
+  color: var(--dim);
+  font-size: 14px;
+}
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 30%);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+}
+.scene {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.legend,
+.playback,
+.history,
+.stats {
+  padding: 12px 20px;
+}
+.legend {
+  gap: 24px;
+  font-size: 14px;
+}
+.field {
+  background-color: #09121c;
+  background-image:
+    linear-gradient(#1a2c3c80 1px, transparent 1px), linear-gradient(90deg, #1a2c3c80 1px, transparent 1px);
+  background-size: 32px 32px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.field .row {
+  padding: 8px 20px 0;
+}
+.field b {
+  font-size: 26px;
+  font-weight: 500;
+}
+.plot {
+  display: block;
+  width: 100%;
+  margin: auto;
+  max-height: 350px;
+}
+.playback,
+.stats,
+.details,
+.links,
+.evidence li {
+  border-top: 1px solid var(--line);
+}
+.playback button:last-child {
+  margin-left: auto;
+}
+.history {
+  border-block: 1px solid var(--line);
+  background: #0a131d;
+}
+.history svg {
+  display: block;
+  height: 76px;
+  width: 100%;
+}
+.history strong {
+  color: var(--ink);
+  font-weight: 500;
+}
+.stats {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  margin: 0;
+  gap: 12px;
+  border: 0;
+}
+.stats dd {
+  margin: 0;
+  font-size: 20px;
+}
+.params {
+  padding: 12px 20px;
+  border-left: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 6px;
+}
+.params label {
+  display: block;
+  font-size: 14px;
+}
+.params label {
+  color: var(--ink);
+}
+.params output,
+.links a {
+  color: var(--blue);
+}
+.params select {
+  display: block;
+  width: 100%;
+  margin: 4px 0 8px;
+  background: #132131;
+}
+.params input {
+  display: block;
+  accent-color: var(--blue);
+  padding: 0;
+  margin: 0;
+  cursor: pointer;
+  box-shadow: none;
+  width: 100%;
+  height: 30px;
+}
+.details {
+  margin-top: 20px;
+}
+.details summary {
+  padding: 12px 0;
+}
+.details p,
+.evidence p {
+  max-width: 68ch;
+  color: var(--dim);
+  line-height: 1.85;
+}
+.links {
+  gap: 20px;
+  padding-top: 8px;
+}
+.links a:hover {
+  text-decoration: underline;
+}
+.evidence {
+  padding: 32px 0;
+}
+.evidence h3 {
+  margin-top: 36px;
+  color: #ffc471;
+}
+.evidence ul {
+  padding: 0;
+  max-width: 600px;
+}
+.evidence li {
+  padding: 12px 0;
+}
+.table {
+  overflow: auto;
+}
+.table table {
+  border-collapse: collapse;
+  white-space: nowrap;
+}
+.table :is(th, td) {
+  padding: 12px;
+  border-bottom: 1px solid var(--line);
+  text-align: right;
+}
+@media (max-width: 880px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .params {
+    border-left: 0;
+    border-top: 1px solid var(--line);
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 20px;
+  }
+  .params > .row {
+    grid-column: 1/-1;
+  }
+  .params input {
+    height: 44px;
+  }
+}
+@media (max-width: 600px) {
+  .header nav {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .lab nav button,
+  .lab .playback button {
+    font-size: 13px;
+    padding: 0 6px;
+    gap: 4px;
+  }
+  .header nav,
+  .heading,
+  .playback,
+  .row,
+  .legend {
+    gap: 6px;
+  }
+  .heading {
+    padding: 16px 0;
+  }
+  .legend,
+  .playback,
+  .history,
+  .stats,
+  .params {
+    padding: 10px 12px;
+  }
+  .legend {
+    justify-content: space-between;
+    font-size: 13px;
+  }
+  .field .row {
+    padding: 8px 12px;
+  }
+  .field b {
+    font-size: 21px;
+  }
+  .stats {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .stats dd {
+    font-size: 18px;
+  }
+  .playback span {
+    display: none;
+  }
+  .params {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+  .row,
+  .stats dt {
+    font-size: 13px;
+  }
+  .links {
+    gap: 8px 14px;
+  }
+}
+@media (max-width: 375px) {
+  .lab {
+    padding-inline: 10px;
+  }
+  .lab .playback button {
+    flex: 1;
+    white-space: nowrap;
+  }
+  .lab .playback button:last-child {
+    flex-basis: 100%;
+  }
+  .lab nav button {
+    font-size: 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lab button,
+  .links a {
+    transition: none;
+  }
+  .lab button:enabled:is(:hover, :active) {
+    transform: none;
+  }
+}
+.feedback {
+  display: none;
+}
+@media (max-width: 880px) {
+  .feedback {
+    display: block;
+    grid-column: 1/-1;
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding: 12px 0;
+    background: var(--panel);
+    border-bottom: 1px solid var(--line);
+    color: var(--blue);
+    font-size: 13px;
+  }
+  .params :is(input, select, button) {
+    scroll-margin-top: 80px;
+  }
+}
+.evidence {
+  overflow-wrap: anywhere;
+}
+.evidence input {
+  display: block;
+  margin: 8px 0 16px;
+  width: 100%;
+  max-width: 600px;
+}
+.evidence [role='alert'] {
+  color: #ffc471;
+}
+.bars {
+  display: grid;
+  gap: 12px;
+  margin: 20px 0;
+}
+.bars > div {
+  display: grid;
+  align-items: center;
+  gap: 16px;
+  grid-template-columns: 72px 1fr 1fr;
+}
+.bars progress {
+  display: block;
+  width: 100%;
+  accent-color: var(--blue);
+}
+.bars label:last-child progress {
+  accent-color: #6be9bd;
+}
+@media (max-width: 600px) {
+  .bars > div {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    font-size: 13px;
+  }
+  .bars strong {
+    grid-column: 1/-1;
+  }
+}
+.details summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.details summary::-webkit-details-marker {
+  display: none;
+}
+.details summary::after {
+  content: '＋';
+  font-size: 18px;
+  color: var(--blue);
+}
+.details[open] summary::after {
+  content: '−';
+}

@@ -1,3 +1,5 @@
+import {course,courseIdentity} from '../lib/course';
+import {courseSeed} from '../content/registry';
 import 'server-only';
 import {DatabaseSync} from 'node:sqlite';
 import {existsSync,mkdirSync,readFileSync} from 'node:fs';
@@ -18,18 +20,20 @@ function db(){
  CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY,value TEXT NOT NULL);`);
  if(!connection.prepare('SELECT id FROM atlases WHERE id=?').get('official')){
   let initial=structuredClone(seed);const legacy=process.env.ATLAS_DATA_FILE||path.join(process.cwd(),'data','store.json');
-  if(existsSync(legacy))initial=JSON.parse(readFileSync(legacy,'utf8'));
+  // The operator supplies this runtime backup. Never bundle the checkout or user data with Next.
+  if(existsSync(/* turbopackIgnore: true */ legacy))initial=JSON.parse(readFileSync(/* turbopackIgnore: true */ legacy,'utf8'));
   connection.prepare('INSERT OR IGNORE INTO atlases VALUES(?,?,?,?,?,?,?,?,?)').run('official','system','具身视觉 · 三张活地图','从视觉感知到机器人操作的共享知识样例。','TriMap 小组',1,1,new Date().toISOString(),JSON.stringify(initial));
  }
- connection.prepare("DELETE FROM atlases WHERE id='example-branching-v1' AND owner='system'").run();
+ connection.prepare('INSERT OR IGNORE INTO atlases VALUES(?,?,?,?,?,?,?,?,?)')
+  .run(course.id,'system',course.title,course.subtitle,course.group,1,1,new Date().toISOString(),JSON.stringify(courseSeed));
  return connection;
 }
 export function databaseSecret(){const c=db();const row=c.prepare('SELECT value FROM settings WHERE key=?').get('visitor_secret') as {value:string}|undefined;if(row)return row.value;const value=crypto.randomUUID()+crypto.randomUUID();c.prepare('INSERT OR IGNORE INTO settings VALUES(?,?)').run('visitor_secret',value);return (c.prepare('SELECT value FROM settings WHERE key=?').get('visitor_secret') as {value:string}).value;}
 export function atlasRecord(id='official'){return db().prepare('SELECT * FROM atlases WHERE id=?').get(id) as RecordRow|undefined;}
 export function readable(row:RecordRow,visitor:string,admin:boolean){return !!row.public||row.owner===visitor||admin;}
 export function editable(row:RecordRow,visitor:string,admin:boolean){return row.owner===visitor||admin;}
-export function metadata(row:RecordRow,visitor:string,admin:boolean):AtlasMeta{return {id:row.id,title:row.title,description:row.description,ownerName:row.owner_name,isPublic:!!row.public,official:!!row.official,canEdit:editable(row,visitor,admin),owned:row.owner===visitor,updatedAt:row.updated_at};}
-export function listAtlases(visitor:string,admin:boolean){return (db().prepare('SELECT * FROM atlases WHERE public=1 OR owner=? OR ?=1 ORDER BY official DESC,updated_at DESC').all(visitor,Number(admin)) as RecordRow[]).map(row=>metadata(row,visitor,admin));}
+export function metadata(row:RecordRow,visitor:string,admin:boolean):AtlasMeta{return {...courseIdentity(row.id,row.owner),id:row.id,title:row.title,description:row.description,ownerName:row.owner_name,isPublic:!!row.public,official:!!row.official,canEdit:editable(row,visitor,admin),owned:row.owner===visitor,updatedAt:row.updated_at};}
+export function listAtlases(visitor:string,admin:boolean){return (db().prepare('SELECT * FROM atlases WHERE public=1 OR owner=? OR ?=1 ORDER BY (id=? AND owner=?) DESC,official DESC,updated_at DESC').all(visitor,Number(admin),course.id,'system') as RecordRow[]).map(row=>metadata(row,visitor,admin));}
 export function createAtlas(visitor:string,title:string,ownerName:string,source?:RecordRow){
  const state:Store=source?JSON.parse(source.state):{nodes:[],relations:[],draft:null,feedback:[],revisions:[]};
  state.draft=null;state.feedback=[];state.revisions=[];

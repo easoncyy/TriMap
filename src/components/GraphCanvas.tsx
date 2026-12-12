@@ -284,15 +284,27 @@ export default function GraphCanvas({nodes:incoming=[],active=true,orbitAngle,on
     const eligible=onScreen&&(!item.mirror||zoom>=.4||priority||item.path);
     // Start below the visible glass, even when its apparent size is compensated for zoom.
     const anchor={...box,x:shape.x+(shape.width-box.width)/2,y:shape.y+shape.height+6};
+    const above={...anchor,y:shape.y-box.height-8};
     let result=eligible?placeLabelWithin(anchor,obstacles,lines,bounds,0,{owner:shape,peers:peerShapes[Number(item.mirror)]}):null;
     // Near the bottom edge, a label below its prism can hit the overview note.
     // Try the other side of the same prism before treating its title as optional.
     if(eligible&&!result){
-     const above={...box,x:shape.x+(shape.width-box.width)/2,y:shape.y-box.height-8};
      result=placeLabelWithin(above,obstacles,lines,bounds,0,{owner:shape,peers:peerShapes[0]});
     }
+    // A draggable mirror can sit just below a recently moved prism. Use the
+    // free space on either side before allowing a priority label to cover it.
+    if(eligible&&!result&&(priority||(!item.mirror&&zoom<.4))){
+     const reach=priority?144:32;
+     const owner=priority?undefined:{owner:shape,peers:peerShapes[0]};
+     result=placeLabelWithin(anchor,obstacles,lines,bounds,reach,owner);
+     if(!result)result=placeLabelWithin(above,obstacles,lines,bounds,reach,owner);
+    }
     // Selected/focused text wins over the optional labels, never over the zoom controls.
-    if(eligible&&priority&&!result)result=placeLabelWithin(anchor,controlBoxes,[],bounds,0);
+    if(eligible&&priority&&!result){
+     const protectedShapes=measured.filter(n=>n.mirror||n.owner===item.owner).map(n=>n.shape);
+     result=placeLabelWithin(anchor,[...controlBoxes,...protectedShapes],[],bounds,144)
+       ??placeLabelWithin(anchor,controlBoxes,[],bounds,96);
+    }
     if(!result){if(onScreen)hidden++;return {...item,result:null};}
     obstacles.push(result);
     if(Math.hypot(result.x-box.x,result.y-box.y)>12||priority){

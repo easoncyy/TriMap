@@ -167,8 +167,7 @@
   filter: drop-shadow(0 0 24px color-mix(in srgb, var(--star-color) 35%, transparent));
 }
 
-.gateway-map:focus-visible { outline: none; }
-.gateway-map:focus-visible .gateway-map-label { outline: 1px solid var(--star-color); outline-offset: 6px; }
+.gateway-map:focus-visible { outline: 2px solid var(--star-color); outline-offset: 4px; }
 
 .gateway-bright-stars {
   opacity: .66;
@@ -322,3 +321,11 @@
   .gateway-bright-stars,
   .gateway-map-label { transition: none; }
 }
+
+.gateway-lede {font-size:clamp(14px,1.2vw,18px);text-wrap:balance}
+.gateway-intro h1 {text-wrap:balance}
+@media(max-width:520px) {
+  .gateway-edition {letter-spacing:0}
+  .gateway-intro h1 {font-size:clamp(17px,5vw,24px)}
+}
+.gateway-lede span {display:inline-block}

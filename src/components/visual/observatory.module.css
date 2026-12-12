@@ -1,0 +1,578 @@
+/* OFL title subsets. Original attribution and license in public/optical/type. */
+@font-face {
+  font-family: 'TriMap Nebula Title';
+  font-weight: 900;
+  font-display: swap;
+  src: url('/optical/type/nebula-headline.woff2') format('woff2');
+  unicode-range: U+4EBA, U+4F5C, U+5177, U+5411, U+5668, U+64CD, U+673A, U+7684, U+80FD, U+89C6, U+89C9, U+8EAB, U+9762;
+}
+@font-face {
+  font-family: 'TriMap Nebula Title';
+  font-weight: 900;
+  font-display: swap;
+  src: url('/optical/type/nebula-zhi.woff2') format('woff2');
+  unicode-range: U+667A;
+}
+/* Frame tokens. Compact <= 767, portrait <= 900, workbench >= 1200. */
+.observatory-frame,
+.observatory-home,
+.observatory-frame :global(.studio.observatory-workspace) {
+  --obs-sky: url(/optical/sky.webp);
+  --atlas-canvas: #0b1318;
+  --atlas-chrome: #0d1519;
+  --atlas-panel: #17232b;
+  --atlas-raised: #25343b;
+  --atlas-ink: #f0ece1;
+  --atlas-muted: #b2c0c0;
+  --atlas-subtle: #9cabaf;
+  --atlas-source-gold: #e5c69a;
+  --atlas-lens-domain: #86d8e8;
+  --atlas-lens-ecology: #8ed6b6;
+  --atlas-lens-cognition: #efb275;
+  --atlas-evidence: #65d6a6;
+  --atlas-question: #f18a9b;
+  --atlas-focus: #bceaf4;
+  --obs-hairline: 1px solid #aec9df30;
+  --obs-dim: 0.48;
+  --obs-gap-sm: 8px;
+  --obs-gap: 16px;
+  --obs-gap-lg: 24px;
+  --obs-size-ui: 15px;
+  --obs-size-meta: 13px;
+  --obs-size-body: 16px;
+  --obs-shadow: 0 14px 42px #01060c80;
+  --obs-radius: 5px;
+  --obs-ease: cubic-bezier(0.18, 0.74, 0.26, 1);
+  --obs-display: 'Observatory Display Latin', 'Observatory Display', 'Songti SC', SimSun, serif;
+  --obs-ui: var(--type-latin-ui, 'IBM Plex Sans SC'), 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --obs-mono: ui-monospace, 'SFMono-Regular', Consolas, monospace;
+  --obs-body: 400 var(--obs-size-body) / 1.82 var(--obs-ui);
+  --obs-nav: 4;
+  --obs-overlay: 25;
+  font-family: var(--obs-ui);
+  color: var(--atlas-ink);
+  background: var(--atlas-canvas);
+}
+.observatory-home {
+  --obs-ui: system-ui, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --obs-display: 'Observatory Display', 'Songti SC', SimSun, Georgia, serif;
+  --type-latin-display: Georgia, serif;
+  --type-editorial: 'Songti SC', SimSun, serif;
+  --gutter: clamp(24px, 4vw, 96px);
+  min-height: 100svh;
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  background: #091116 var(--obs-sky) center/cover no-repeat;
+}
+.observatory-home::before,
+.observatory-home::after {
+  content: '';
+  position: absolute;
+  inset: -6%;
+  pointer-events: none;
+  z-index: -2;
+  background: url(/optical/nebula-far.webp) center/cover no-repeat;
+  animation: drift 45s ease-in-out infinite alternate;
+}
+.observatory-home::after {
+  background-image: url(/optical/nebula-near.webp);
+  animation-delay: -22s;
+  animation-direction: alternate-reverse;
+  opacity: 0.92;
+}
+@keyframes drift {
+  from {
+    transform: translate(-2%, 2%) rotate(-3deg);
+  }
+  to {
+    transform: translate(2%, -1%) rotate(3deg) scale(1.05);
+  }
+}
+.observatory-home :is(a, button):focus-visible {
+  outline: 2px solid var(--atlas-focus);
+  outline-offset: 2px;
+}
+.obs-skip {
+  position: absolute;
+  top: -100px;
+  left: 8px;
+  z-index: 10;
+  padding: 14px;
+  background: var(--atlas-panel);
+}
+.obs-skip:focus {
+  top: 6px;
+}
+.obs-header,
+.obs-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-inline: var(--gutter);
+  gap: clamp(12px, 3vw, 60px);
+  background: #0d1519ec;
+}
+.obs-header {
+  height: 72px;
+  z-index: var(--obs-nav);
+  position: relative;
+  border-bottom: 1px solid #384851;
+}
+.obs-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  font: 400 clamp(22px, 2vw, 27px) / 1.08 var(--obs-display);
+  white-space: nowrap;
+}
+.obs-brand svg {
+  color: var(--atlas-source-gold);
+  width: 30px;
+}
+.obs-brand small {
+  display: block;
+  margin-top: 5px;
+  letter-spacing: 0.13em;
+  color: #b4c1bf;
+  font: 400 11px var(--type-latin-display, serif);
+}
+.obs-header nav,
+.obs-header nav a,
+.obs-utilities {
+  display: flex;
+  align-items: center;
+}
+.obs-header nav {
+  height: 100%;
+  gap: clamp(18px, 2.7vw, 46px);
+  margin-left: auto;
+}
+.obs-header nav a {
+  height: 100%;
+  gap: 7px;
+  white-space: nowrap;
+  font-size: 15px;
+  color: #bdc9c9;
+}
+.obs-header nav a[aria-current],
+.obs-header nav a:hover {
+  color: var(--atlas-source-gold);
+  box-shadow: inset 0 -2px currentColor;
+}
+.motion-switch,
+.obs-menu {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--atlas-muted);
+  border-radius: 3px;
+}
+.motion-switch:hover,
+.obs-menu:hover {
+  color: var(--atlas-source-gold);
+  background: var(--atlas-raised);
+}
+.obs-menu {
+  display: none;
+}
+.hero {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-direction: column;
+  background: linear-gradient(#081117ac, transparent 32%, transparent 52%, #08111799 89%, #081117bb);
+}
+.hero-text {
+  text-align: center;
+  padding: clamp(26px, 5vh, 80px) 16px 0;
+  text-shadow: 0 2px 16px #030709;
+}
+.hero-text h1 {
+  font: 900 clamp(30px, 3.3vw, 56px) / 1.36 'TriMap Nebula Title', var(--obs-display);
+  letter-spacing: 0.09em;
+  margin: 0;
+}
+.obs-question {
+  margin: 12px 0 0;
+  color: #c4d2d3;
+  font: 400 clamp(16px, 1.32vw, 21px) / 1.65 var(--type-editorial, serif);
+  letter-spacing: 0.055em;
+}
+.universe {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  align-items: center;
+  width: min(97%, 1760px);
+  min-height: 345px;
+}
+.cluster {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+  color: var(--atlas-lens-domain);
+  transform: translateY(-3%);
+  outline-offset: -10px;
+}
+.cluster[data-lens='ecology'] {
+  color: var(--atlas-lens-ecology);
+  transform: translateY(10%);
+}
+.cluster[data-lens='cognition'] {
+  color: var(--atlas-lens-cognition);
+  transform: translateY(-9%);
+}
+.orbits {
+  display: block;
+  width: 100%;
+  max-height: clamp(194px, 32vh, 382px);
+  overflow: visible;
+  transition: transform 0.7s var(--obs-ease);
+  pointer-events: none;
+}
+.crystal {
+  filter: drop-shadow(0 0 8px currentColor);
+}
+.dust {
+  animation: twinkle 6s ease-in-out alternate infinite;
+}
+.spark {
+  animation: twinkle 3.5s ease-in-out alternate-reverse infinite;
+}
+.cluster:nth-child(2) .dust,
+.cluster:nth-child(3) .spark {
+  animation-delay: -2s;
+}
+@keyframes twinkle {
+  from {
+    opacity: 0.56;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.legend {
+  display: grid;
+  gap: 5px;
+  text-align: center;
+  margin-top: -3.5%;
+  position: relative;
+  text-shadow:
+    0 1px 5px #02080a,
+    0 0 14px #03080b;
+}
+.legend small {
+  font: normal 12px var(--obs-mono);
+  letter-spacing: 0.16em;
+}
+.legend strong {
+  font: 400 clamp(24px, 2.1vw, 34px) / 1.45 var(--obs-display);
+  letter-spacing: 0.14em;
+  color: #faf7ed;
+  position: relative;
+}
+.legend strong svg {
+  position: absolute;
+  top: 50%;
+  margin: 0 0 0 6px;
+  transform: translateY(-50%);
+  color: var(--atlas-muted);
+}
+.legend span {
+  color: #c4d0d0;
+  font-size: 14px;
+  letter-spacing: 0.09em;
+}
+.cluster:is(:hover, :focus-visible) .orbits {
+  transform: scale(1.085);
+}
+.cluster:is(:hover, :focus-visible) strong,
+.cluster:is(:hover, :focus-visible) svg {
+  color: inherit;
+}
+.obs-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  justify-content: center;
+  padding: 22px 0 clamp(24px, 4vh, 62px);
+}
+.obs-actions a {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  font-size: 16px;
+  letter-spacing: 0.04em;
+  padding: 0 23px;
+  border-radius: 3px;
+}
+.obs-start {
+  background: var(--atlas-source-gold);
+  color: #162127;
+  font-weight: 500;
+}
+.obs-start:hover {
+  background: #f6d7a9;
+}
+.obs-atlas {
+  background: #172730bd;
+  border: 1px solid #698189;
+}
+.obs-atlas:hover {
+  border-color: var(--atlas-lens-domain);
+}
+.obs-actions .obs-research {
+  font-size: 15px;
+  padding: 0 10px;
+  color: #c4cfcd;
+}
+.obs-research:hover {
+  color: var(--atlas-source-gold);
+}
+.obs-footer {
+  border-top: 1px solid #354651;
+  min-height: 76px;
+  background: #111d24ed;
+  color: var(--atlas-muted);
+}
+.obs-footer dl,
+.obs-footer dl div,
+.obs-footer dt,
+.obs-credit {
+  display: flex;
+  align-items: center;
+  margin: 0;
+}
+.obs-footer dl div {
+  flex-direction: row-reverse;
+  padding-inline: clamp(16px, 2.1vw, 48px);
+  gap: 13px;
+  border-left: var(--obs-hairline);
+}
+.obs-footer dl div:first-child {
+  padding-left: 0;
+  border: 0;
+}
+.obs-footer dt,
+.obs-credit {
+  gap: 8px;
+  letter-spacing: 0.055em;
+  white-space: nowrap;
+  font-size: 14px;
+}
+.obs-footer svg {
+  color: var(--atlas-source-gold);
+  stroke-width: 1.4;
+}
+.obs-footer dd {
+  color: var(--atlas-ink);
+  margin: 0;
+  font: 400 24px var(--obs-mono);
+}
+@media (max-width: 1040px) {
+  .obs-header nav a svg,
+  .obs-footer dt svg {
+    display: none;
+  }
+  .obs-header nav {
+    gap: 18px;
+  }
+  .obs-header nav a {
+    font-size: 14px;
+  }
+  .obs-header,
+  .obs-footer {
+    gap: 12px;
+  }
+  .obs-footer dl div {
+    padding-inline: 12px;
+    gap: 8px;
+  }
+  .obs-credit {
+    font-size: 12px;
+  }
+}
+@media (max-width: 800px) {
+  .obs-brand small {
+    font-size: 10px;
+  }
+  .obs-header nav {
+    display: none;
+  }
+  .obs-header nav[data-open='true'] {
+    display: grid;
+    position: absolute;
+    left: 0;
+    top: 100%;
+    width: 100%;
+    height: auto;
+    background: var(--atlas-chrome);
+    padding: 8px var(--gutter);
+    box-shadow: var(--obs-shadow);
+    gap: 0;
+  }
+  .obs-header nav a {
+    height: 46px;
+  }
+  .obs-header nav a svg,
+  .obs-menu {
+    display: block;
+  }
+  .obs-menu svg {
+    margin: auto;
+  }
+  .obs-footer dt {
+    font-size: 12px;
+  }
+  .obs-footer dd {
+    font-size: 20px;
+  }
+}
+@media (max-width: 680px) {
+  .observatory-home {
+    --gutter: 16px;
+  }
+  .obs-header {
+    height: 60px;
+  }
+  .obs-brand {
+    gap: 8px;
+    font-size: 21px;
+  }
+  .obs-brand svg {
+    width: 25px;
+  }
+  .obs-brand small {
+    font-size: 9px;
+    letter-spacing: 0.08em;
+  }
+  .hero-text {
+    padding: 23px 10px 0;
+  }
+  .hero-text h1 {
+    font-size: clamp(19px, 5.65vw, 30px);
+    letter-spacing: 0.04em;
+  }
+  .obs-question {
+    font: 400 clamp(13px, 3.55vw, 16px) / 1.65 var(--obs-ui);
+    letter-spacing: 0;
+    margin-top: 9px;
+  }
+  .universe {
+    grid-template-columns: 1fr;
+    grid-template-rows: repeat(3, 1fr);
+    padding: 10px 0;
+    min-height: 375px;
+  }
+  .universe .cluster[data-lens] {
+    flex-direction: row;
+    transform: none;
+    justify-content: space-between;
+    height: 100%;
+    padding-right: 4%;
+  }
+  .orbits {
+    width: 58%;
+    max-height: 150px;
+  }
+  .legend {
+    text-align: left;
+    margin: 0;
+    flex: 0 0 39%;
+    min-width: max-content;
+    gap: 3px;
+  }
+  .legend small {
+    font-size: 10px;
+    letter-spacing: 0.08em;
+  }
+  .legend strong {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: clamp(19px, 5.7vw, 22px);
+    letter-spacing: 0.06em;
+    white-space: nowrap;
+  }
+  .legend strong svg {
+    position: static;
+    flex: none;
+    margin: 0;
+    transform: none;
+  }
+  .legend span {
+    font-size: 12px;
+    letter-spacing: 0;
+    white-space: nowrap;
+  }
+  .obs-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2px 10px;
+    padding: 6px 16px 10px;
+    width: 100%;
+  }
+  .obs-actions a {
+    font-size: 14px;
+    padding: 0 5px;
+    gap: 5px;
+  }
+  .obs-actions .obs-research {
+    grid-column: 1/-1;
+    font-size: 14px;
+    min-height: 44px;
+  }
+  .obs-footer {
+    flex-direction: column;
+    gap: 8px;
+    padding-block: 13px;
+  }
+  .obs-footer dl {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .obs-footer dl div {
+    flex: 1;
+    flex-direction: column-reverse;
+    gap: 4px;
+    padding: 0;
+  }
+  .obs-credit {
+    font-size: 11px;
+  }
+  .obs-credit svg {
+    width: 15px;
+    height: 15px;
+  }
+}
+:is(.observatory-frame, .observatory-home)[data-still] *,
+:is(.observatory-frame, .observatory-home)[data-still] *::before,
+:is(.observatory-frame, .observatory-home)[data-still] *::after,
+.observatory-home[data-still]::before,
+.observatory-home[data-still]::after {
+  animation: none !important;
+  transition: none !important;
+}
+@media (prefers-reduced-motion: reduce), (update: slow) {
+  :is(.observatory-frame, .observatory-home) *,
+  :is(.observatory-frame, .observatory-home, .observatory-home *)::before,
+  :is(.observatory-frame, .observatory-home, .observatory-home *)::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

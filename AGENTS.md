@@ -8,6 +8,12 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 <!-- END:nextjs-agent-rules -->
 
+# TriMap 2.0 · G65
+
+在并行分支中先读 `docs/trimap-v2/AGENT_OWNERSHIP.md`、`CONTENT_CONTRACT.md`、`ARCHITECTURE.md`、`INTEGRATION.md`（均在同一目录）。按表中范围提交，公共入口、注册、契约、迁移和最终集成由 Supervisor 管理。保留工作区已有改动。不要合并 main、部署或操作生产库。
+
+保留原始来源及证据定位，区分文献、推导、分析、模拟、实测和待验证假设。禁止虚构论文、作者、实验、讨论、阅读或研究经历。AI 辅助分析须标记「待作者复核」。没有依据不得提高核实等级。中文 Markdown 中加粗标记与相邻文字之间留空格。
+
 # 项目交接说明
 
 ## 目标与现状

@@ -294,3 +294,12 @@
 /* Keep the measured graph and its camera ready when returning from the list. */
 .canvas-content > .graph-host[inert] {position:absolute;inset:0;opacity:0;visibility:hidden;pointer-events:none}
 .canvas-content > .graph-host[inert] * {animation-play-state:paused!important}
+
+.studio.observatory-workspace .course-banner .course-topic {font-size:14px;line-height:1.55;color:var(--atlas-ink)}
+.studio.observatory-workspace .course-banner .course-topic small {display:block;color:var(--atlas-muted)}
+.studio.observatory-workspace .course-banner > div:last-child {flex-shrink:0}
+@media(max-width:900px) {
+  .studio.observatory-workspace .course-banner > div:first-child {display:flex;gap:2px 12px;flex-wrap:wrap}
+  .studio.observatory-workspace .course-banner h1 {order:-1}
+  .studio.observatory-workspace .course-banner .course-topic {width:100%;font-size:13px}
+}

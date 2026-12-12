@@ -16,7 +16,7 @@ export async function POST(req:NextRequest){
    const id=await createAtlas(visitor.id,b.title.trim(),ownerName,source);return attachVisitor(NextResponse.json({atlas:metadata((await atlasRecord(id))!,visitor.id,admin)}),visitor);
   }
   if(b.action==='metadata'){
-   const row=await atlasRecord(b.id);if(!row||!editable(row,visitor.id,admin))return NextResponse.json({error:'无权管理此图谱'},{status:403});
+   const row=await atlasRecord(b.id);if(!row||!editable(row,visitor.id,admin)||metadata(row,visitor.id,admin).course)return NextResponse.json({error:'无权管理此图谱'},{status:403});
    await updateMetadata(row.id,b.title.trim(),String(b.description||'').slice(0,1000),ownerName,row.official?true:b.isPublic===true);
    return attachVisitor(NextResponse.json({atlas:metadata((await atlasRecord(row.id))!,visitor.id,admin)}),visitor);
   }

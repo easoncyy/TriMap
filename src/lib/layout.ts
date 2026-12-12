@@ -33,9 +33,11 @@ export function routeMirrors(positions:Record<string,Point>,edges:Relation[]){
  }
  return result;
 }
+export type OrbitLayout = 'classic' | 'wide' | 'portrait';
+
 /** Give each branch a sector of a tilted celestial disk. Angles depend only on the full tree,
  * so opening a fold or changing the camera cannot shuffle the constellation. */
-export function layoutPrisms(nodes:KnowledgeNode[],tree:ReturnType<typeof primaryTree>,root:string){
+export function layoutPrisms(nodes:KnowledgeNode[],tree:ReturnType<typeof primaryTree>,root:string,layout:OrbitLayout='classic'){
  const positions:Record<string,Point>={};
  const weights=new Map<string,number>();
  const measure=(id:string):number=>{
@@ -48,12 +50,18 @@ export function layoutPrisms(nodes:KnowledgeNode[],tree:ReturnType<typeof primar
   for(const char of id)hash=Math.imul(hash^char.charCodeAt(0),16777619);
   return (hash>>>0)/4294967296-.5;
  }
+ const verticalRatio=layout==='wide'?1.28:1;
+ const portraitRatio=1.15;
  const occupied:Point[]=[];
  function place(id:string,angle:number,radius:number){
   let point:Point;
   do {
    const x=radius*1.42*Math.cos(angle),y=radius*.84*Math.sin(angle);
-   point={x:Math.round(x*.983+y*.184),y:Math.round(y*.983-x*.184)};
+   // Project before collision testing. Only generated positions are affected.
+   const u=x*.983+y*.184,v=y*.983-x*.184;
+   point=layout==='portrait'
+     ? {x:Math.round(-v),y:Math.round(u*portraitRatio)}
+     : {x:Math.round(u),y:Math.round(v*verticalRatio)};
    radius+=95;
   } while(occupied.some(other=>Math.abs(point.x-other.x)<435&&Math.abs(point.y-other.y)<265));
   positions[id]=point;
@@ -76,23 +84,32 @@ export function layoutPrisms(nodes:KnowledgeNode[],tree:ReturnType<typeof primar
   place(root,0,0);
   branch(root,-2.8,Math.PI*2,0);
  }
- const rim=Math.max(0,...occupied.map(p=>Math.hypot(p.x/1.42,p.y/.84)))+500;
+ const rim=Math.max(0,...occupied.map(p=>layout==='portrait'?Math.hypot(p.y/(1.42*portraitRatio),p.x/.84):Math.hypot(p.x/1.42,p.y/(.84*verticalRatio))))+500;
  nodes.filter(n=>!positions[n.id]).sort((a,b)=>a.id.localeCompare(b.id)).forEach((node,i)=>{
   place(node.id,i*2.39996+.7,rim+130*Math.sqrt(i));
  });
  return positions;
 }
-export function balancedLayout(nodes:KnowledgeNode[],edges:Relation[],root:string){
+export function balancedLayout(nodes:KnowledgeNode[],edges:Relation[],root:string,layout:OrbitLayout='classic'){
  const tree=primaryTree(nodes,edges,root);
- const positions=layoutPrisms(nodes,tree,root);
+ const positions=layoutPrisms(nodes,tree,root,layout);
  return {prisms:positions,mirrors:routeMirrors(positions,edges),treeEdges:tree.treeEdges};
 }
 /** Collapsed mirrors use outer shelves, never a tiny fan around their parent. */
-export function routeFrontiers(positions:Record<string,Point>,frontier:{edge:Relation;source:string;target:string}[],root:string,mirrors:Record<string,Point>={}){
+export function routeFrontiers(positions:Record<string,Point>,frontier:{edge:Relation;source:string;target:string}[],root:string,mirrors:Record<string,Point>={},layout:OrbitLayout='classic'){
  const result:Record<string,Point>={},occupied:Box[]=[...Object.values(positions).map(p=>({x:p.x-170,y:p.y-30,width:540,height:340})),...Object.values(mirrors).map(p=>({x:p.x-190,y:p.y-20,width:460,height:250}))];
  const origin=positions[root]||{x:0,y:0};
  for(const f of [...frontier].sort((a,b)=>a.source.localeCompare(b.source)||a.edge.id.localeCompare(b.edge.id))){const p=positions[f.source];if(!p)continue;const siblings=frontier.filter(e=>e.source===f.source).sort((a,b)=>a.edge.id.localeCompare(b.edge.id)),index=siblings.findIndex(e=>e.edge.id===f.edge.id),sign=p.x<origin.x?-1:1;
-  const candidates:Point[]=[];for(let lane=0;lane<5;lane++)for(let shift=0;shift<12;shift++){const delta=shift===0?0:Math.ceil(shift/2)*340*(shift%2?1:-1);candidates.push({x:p.x+sign*(650+lane*560),y:p.y+(index-(siblings.length-1)/2)*340+delta});}
+  const candidates:Point[]=[];
+  // Try nearby slots on the outward half of the orbit before distant shelves.
+  if(layout!=='classic'){
+   const angle=Math.atan2(p.y-origin.y,p.x-origin.x);
+   for(const radius of [580,950,1320])for(const step of [0,1,-1,2,-2,3,-3,4,-4]){
+    const theta=angle+step*Math.PI/8;
+    candidates.push({x:Math.round(p.x+62+radius*Math.cos(theta)),y:Math.round(p.y+42+radius*Math.sin(theta))});
+   }
+  }
+  for(let lane=0;lane<5;lane++)for(let shift=0;shift<12;shift++){const delta=shift===0?0:Math.ceil(shift/2)*340*(shift%2?1:-1);candidates.push({x:p.x+sign*(650+lane*560),y:p.y+(index-(siblings.length-1)/2)*340+delta});}
   const score=(m:Point)=>{const box={x:m.x-190,y:m.y-20,width:460,height:250};let value=0;for(const o of occupied)if(overlaps(box,o))value+=1e7;for(const n of Object.values(positions))if(crosses(labelBox(n),{a:{x:p.x+100,y:p.y+80},b:{x:m.x+38,y:m.y+38}}))value+=1e6;return value;};
   const chosen=candidates.map((p,i)=>({p,score:score(p)+i})).sort((a,b)=>a.score-b.score)[0].p;result[f.edge.id]=chosen;occupied.push({x:chosen.x-190,y:chosen.y-20,width:460,height:250});
  }
