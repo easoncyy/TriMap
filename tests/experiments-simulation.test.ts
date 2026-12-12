@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import {
   ideal,
   turning,
@@ -94,4 +94,32 @@ test('published content includes only simulation results and CPU test stays sepa
       ['exp-c', 'planned', 0],
     ],
   );
+});
+
+
+test('B/C report fields exclude file metadata and require matching weights and repeat counts', () => {
+  for (const device of ['cpu', 'mps']) {
+    const path = new URL(`../src/content/experiments/runs/fixture-${device}/summary.json`, import.meta.url);
+    const report = JSON.parse(readFileSync(path, 'utf8'));
+    const safe = detectionSchema.parse({ ...report, filename: 'PRIVATE_MARKER' });
+    assert.equal(safe.kind, 'fixture');
+    assert.ok(!JSON.stringify(safe).includes('PRIVATE_MARKER'));
+    for (const change of [{ sha256: 'other' }, { repeats: 99 }, { memoryType: 'PRIVATE_MARKER' }]) {
+      assert.equal(detectionSchema.safeParse({ ...report, ...change }).success, false);
+    }
+  }
+});
+
+test('while B/C are pending, only registered A artifacts are web-accessible', () => {
+  const root = new URL('../public/experiments/', import.meta.url);
+  assert.deepEqual(readdirSync(root), ['a']);
+  const files = readdirSync(new URL('a/', root), { withFileTypes: true });
+  const relative = files.map((f) => {
+    assert.equal(f.isFile(), true);
+    assert.equal(f.isSymbolicLink(), false);
+    const body = readFileSync(new URL(f.name, new URL('a/', root)), 'utf8');
+    assert.doesNotMatch(body, /(?:\b[A-Z]:[\\/]|\/(?:Users|home|private|var|tmp)\/|[\w.-]+@[\w.-]+\.[a-z]+|data:image|fixture)/i);
+    return f.name;
+  });
+  assert.deepEqual(relative.sort(), ['comparison.svg', 'raw.csv', 'summary.json']);
 });

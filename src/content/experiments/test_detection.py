@@ -3,7 +3,9 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from detection import dataset, fixture, iou, match, metrics
+from PIL import Image, PngImagePlugin
+from detection import (GROUPS, dataset, fixture, fixture_image, is_fixture,
+                       private_output, open_image, draw, iou, match, metrics)
 
 
 class DetectionTests(unittest.TestCase):
@@ -26,6 +28,48 @@ class DetectionTests(unittest.TestCase):
         self.assertEqual(stats['recall'],0)
         for k in ['confidence','centerPx','meanIoU']:
             self.assertIsNone(stats[k])
+
+    def test_renamed_fixture_and_exported_examples(self):
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            path = root/'normal'/'01.jpg'
+            path.parent.mkdir()
+            path.with_suffix('.json').write_text('{"boxes":[]}')
+            for group in GROUPS:
+                fixture_image(group).save(path, quality=80)
+                with self.assertRaisesRegex(ValueError, '流程测试图'):
+                    dataset(root, False)
+        for path in (Path(__file__).parent/'runs'/'fixture-cpu').glob('*.png'):
+            self.assertTrue(is_fixture(open_image(path)))
+
+    def test_local_output_only(self):
+        root = Path(__file__).resolve().parent
+        local = root/'local'
+        self.assertEqual(private_output(local/'test'), local/'test')
+        for path in [root/'runs', local/'standalone/public/output', root.parents[2]/'public/experiments',
+                     local/'../other', local/'preview/public/photos']:
+            with self.assertRaises(ValueError):
+                private_output(path)
+
+    def test_private_metadata_and_duplicate_pixels(self):
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            group = root/'normal'
+            group.mkdir()
+            for i in range(2):
+                info = PngImagePlugin.PngInfo()
+                info.add_text('Comment',f'PRIVATE_MARKER_{i}')
+                im = Image.new('RGB', (24,24), 'black')
+                exif = Image.Exif()
+                exif[315] = 'PRIVATE_MARKER'
+                im.save(group/f'{i}.png', pnginfo=info, exif=exif)
+                (group/f'{i}.json').write_text('{"boxes":[]}')
+            with self.assertRaisesRegex(ValueError, '像素重复'):
+                dataset(root, False)
+            im = open_image(group/'0.png')
+            self.assertFalse(im.info)
+            draw(im, [], []).save(root/'export.png')
+            self.assertNotIn(b'PRIVATE_MARKER', (root/'export.png').read_bytes())
 
     def test_input_boundary(self):
         with TemporaryDirectory() as folder:
