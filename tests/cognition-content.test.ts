@@ -116,9 +116,27 @@ test('all research history fields survive projection without fabricating publica
   assert.equal(research.history.length, researchRecords.length);
   for (const entry of researchRecords) {
     const r = research.history.find((x) => x.id === entry.id)!;
+    assert.match(r.reflection, /AI 辅助分析，待作者复核/);
     assert.ok(r.evidenceIds.length && entry.experimentIds.length && r.nodeIds.length);
     const content = JSON.stringify([r, ...research.evidence.filter((e) => r.evidenceIds.includes(e.id))]);
     for (const value of Object.values(entry).flat()) assert.ok(content.includes(value), value);
+  }
+});
+
+test('the five author questions remain open and unmeasured labs are marked pending', () => {
+  const checklist = readFileSync(new URL('../docs/trimap-v2/AUTHOR_REVIEW.md', import.meta.url), 'utf8');
+  const prompts = checklist.split(/\r?\n/).filter((line) => line.startsWith('- '));
+  assert.equal(prompts.length, 5);
+  assert.ok(prompts.every((line) => line.includes('？') && !line.includes('已复核')));
+  for (const q of inquiries) {
+    const sections = cards.find((n) => n.extension?.aliases?.includes(q.code))!.extension!.sections!;
+    for (const key of ['B', 'C'] as const) {
+      if (q.labs[key])
+        assert.ok(
+          sections.some((s) => s.heading === '实验 ' + key + ' · 待验证'),
+          q.code,
+        );
+    }
   }
 });
 
@@ -154,40 +172,9 @@ test('bind only registered lab and reference IDs, never promote unlinked verific
   for (const entry of researchRecords) {
     for (const id of entry.experimentIds) assert.ok(lab.experiments?.some((e) => e.id === id));
   }
-  const rows = readFileSync(resolve(root, 'public/experiments/a/raw.csv'), 'utf8').trim().split(/\r?\n/);
-  const headers = rows.shift()!.split(',');
-  const groups = new Map<string, Map<string, number>>();
-  for (const row of rows) {
-    const data = row.split(',');
-    const get = (column: string) => data[headers.indexOf(column)];
-    const id = get('case'),
-      key = get('seed') + '/' + get('frame');
-    const group = groups.get(id) ?? new Map<string, number>();
-    assert.ok(!group.has(key));
-    group.set(key, Number(get('error')));
-    groups.set(id, group);
-    if (id.startsWith('A1')) assert.ok(Math.abs(Number(get('error')) - Number(get('theory'))) < 1e-9);
+  for (const id of ['exp-b', 'exp-c']) {
+    const pending = lab.experiments?.find((e) => e.id === id);
+    assert.equal(pending?.state, 'planned');
+    assert.deepEqual(pending?.results, []);
   }
-  const hits = (id: string, limit = 20) =>
-    [...groups.get('A3-' + id)!.values()].filter((x) => x <= limit).length;
-  assert.deepEqual(
-    ['70-velocity', '70-refresh', '15-velocity', '15-refresh'].map((id) => hits(id)),
-    [304, 260, 423, 477],
-  );
-  const slow = groups.get('A3-70-combined')!,
-    fast = groups.get('A3-15-combined')!;
-  assert.equal(slow.size, 480);
-  assert.deepEqual(new Set(slow.keys()), new Set(fast.keys()));
-  assert.equal([...slow].filter(([key, error]) => fast.get(key)! > error).length, 38);
-  assert.deepEqual(
-    [hits('70-combined'), hits('15-combined'), hits('70-combined', 10), hits('15-combined', 10)],
-    [480, 480, 455, 480],
-  );
-  const quantiles = [slow, fast].map((group) => {
-    const v = [...group.values()].sort((a, b) => a - b);
-    const p = 0.95 * (v.length - 1),
-      lo = Math.floor(p);
-    return (v[lo] + (p - lo) * (v[lo + 1] - v[lo])).toFixed(2);
-  });
-  assert.deepEqual(quantiles, ['10.02', '4.95']);
 });

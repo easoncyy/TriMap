@@ -26,11 +26,11 @@ export const researchRecords: Entry[] = [
     before: '7911e13 已将视觉卡接入种子，检测与任务评测之间已有关系。旧实验卡主要列出将来要保存的字段。',
     issue: '课程互评指出缺少小组自己的观察和观点形成过程。能找到检测论文，仍看不出哪个现象会让项目改变判断。',
     change:
-      '把选杯、离桌、搬运和释放拆开，在 Q01 加入人工框替换对照，Q09 要求保留首次失效帧。把待补的亲历证据移到作者清单。',
+      '把选杯、离桌、搬运和释放拆开，在 Q01 加入人工框替换对照，Q09 要求保留首次失效帧。是否有亲历案例留给作者确认。',
     reason: '若人工框也抓空，继续堆检测样本就未必能解决问题。保存这种反例，下一次修改才有可核对的理由。',
     basis:
       '本轮任务提供的课程互评摘要。7911e13 的 src/lib/seed.ts 与 vision-rel-detection-evaluation。Mask R-CNN 与 GG-CNN 的摘要分别描述实例掩膜和抓姿估计。',
-    judgment: '可以区分“选错”和“选对后失败”。现有材料不能估计哪种失败在本组桌面上更常见。',
+    judgment: '可以区分“选错”和“选对后失败”。现有材料不能估计哪种失败在目标桌面场景中更常见。',
     unresolved: '缺少同一回合的独立抓取标签。实验 B 尚待正式照片，只能先检验检测环节。',
     next: '用同摆位的正常与遮挡图建立配对，保留漏检帧。若获得执行条件，再逐回合连接抓取与释放记录。',
     nodeIds: ['node-cognition-q01', 'node-cognition-q09', 'app-gap-check', 'vision-object-detection'],
@@ -64,11 +64,11 @@ export const researchRecords: Entry[] = [
     before: '实验 A 的协议同时提供误差分布和容差内比例，仅从达标率无法知道两组还有多少余量。',
     issue: 'A3 重观测后外推在两个延迟档都达到 480/480。若只展示这一列，会漏掉分布变化。',
     change:
-      '重跑实验并核对原始文件后，按种子与帧配对，补报 P95、误差变大的帧数与事后 10 毫米阈值分析。Q02 和 Q10 保留原 20 毫米结果。',
+      '本次用 AI 辅助复算，从原始坐标求出距离，按种子与帧号配对，补报 P95、误差变大的帧数与事后 10 毫米阈值分析。Q02 和 Q10 保留原 20 毫米结果。',
     reason:
       '回应互评中“缺少观察和依据”的问题。改变阈值即可改变达标率差异，应公开原判据，避免事后挑选有利指标。',
     basis:
-      'result-a-motion-v1 的 A3-70-combined 与 A3-15-combined。P95 从 10.02 降至 4.95 毫米，但有 38 对帧变差。10 毫米下分别为 455/480、480/480。',
+      'f545713 的 public/experiments/a/raw.csv，result-a-motion-v1 的 A3-70-combined 与 A3-15-combined。P95 从 10.02 降至 4.95 毫米，但有 38 对帧变差。10 毫米下分别为 455/480、480/480。',
     judgment: '本次模拟中存在达标率饱和。尾部误差缩小与逐帧均改善是两种不同主张。',
     unresolved: '四个种子下的连续帧并非 480 次独立抓放。真实夹爪的允许误差也未测定。',
     next: '先依据夹爪与杯身几何确定容差，再用未参与阈值选择的轨迹检验，保留差异消失或反向的结果。',
@@ -83,10 +83,10 @@ export const researchRecords: Entry[] = [
     before: '恒速推导支持用历史位置和已知速度补偿等待，推导未处理速度估计噪声和转向。',
     issue: '转弯条件下，若只展示一个推理档位，外推与重观测谁占优会得到相反的答案。',
     change: '把两档延迟并列写入 Q08。增加四格消融，单列沿用历史位置、外推、重观测和组合。',
-    reason: '同一批数据提供了修正原直觉的反例。需要把策略选择写成依赖观测年龄的判断。',
+    reason: '仅比较外推和重观测时，两档数据给出的优先次序不同。判断要注明推理延迟和容差。',
     basis:
-      'result-a-motion-v1 转弯组，20 毫米内帧数。70 毫秒时外推 304、重观测 260。15 毫秒时外推 423、重观测 477。每格 480 帧。',
-    judgment: '在这两个配置之间，单一策略的排序发生翻转。现有两点不足以确定切换阈值。',
+      'f545713 的 public/experiments/a/raw.csv，result-a-motion-v1 转弯组，20 毫米内帧数。70 毫秒时外推 304、重观测 260。15 毫秒时外推 423、重观测 477。每格 480 帧。',
+    judgment: '在这两个配置之间，单用外推与单用重观测的达标帧数排序发生翻转。现有两点不足以确定切换阈值。',
     unresolved: '模拟有已知的目标对应。遮挡后同色杯之间会不会换目标仍未知。',
     next: '加入中间延迟档并按种子报告差值。另用双杯连续视频检查身份交换，不能把 B 的单图检测当成跟踪实验。',
     nodeIds: ['node-cognition-q08', 'node-cognition-ablation', 'vision-visual-feedback'],
@@ -130,9 +130,14 @@ export const history = researchRecords.map((r) => ({
   review,
   reason: [r.question, r.change, r.reason].join(' '),
   evidenceIds: ['ev-' + r.id, ...r.evidenceIds],
-  reflection: [r.before, r.issue, r.judgment, r.unresolved, '关联实验 ' + r.experimentIds.join('、')].join(
-    ' ',
-  ),
+  reflection: [
+    'AI 辅助分析，待作者复核。',
+    r.before,
+    r.issue,
+    r.judgment,
+    r.unresolved,
+    '关联实验 ' + r.experimentIds.join('、'),
+  ].join(' '),
   next: r.next,
 }));
 export default { history, evidence } satisfies ContentModule;
