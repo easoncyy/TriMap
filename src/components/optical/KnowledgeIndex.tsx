@@ -1,13 +1,13 @@
 'use client';
 
 import {useLayoutEffect, useRef, useState} from 'react';
-import {lenses, type KnowledgeNode, type Relation} from '@/lib/model';
+import {lenses, type Reference, type KnowledgeNode, type Relation} from '@/lib/model';
 
 export type RecordKey = {kind:'node'|'relation'; id:string} | {kind:'index'};
 type Visit = {key:RecordKey; scroll:number; focus:string|null};
-type Props = {initial:RecordKey; nodes:KnowledgeNode[]; relations:Relation[]; onClose:()=>void; onLocate:(id:string)=>void};
+type Props = {references?:Reference[]; initial:RecordKey; nodes:KnowledgeNode[]; relations:Relation[]; onClose:()=>void; onLocate:(id:string)=>void};
 
-export default function KnowledgeIndex({initial,nodes,relations,onClose,onLocate}:Props) {
+export default function KnowledgeIndex({references,initial,nodes,relations,onClose,onLocate}:Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const search = useRef<HTMLInputElement>(null);
@@ -17,6 +17,9 @@ export default function KnowledgeIndex({initial,nodes,relations,onClose,onLocate
   const [query,setQuery] = useState('');
   const node = key.kind==='node' ? nodes.find(item=>item.id===key.id) : undefined;
   const relation = key.kind==='relation' ? relations.find(item=>item.id===key.id) : undefined;
+  const sections = node?.extension?.sections ?? [];
+  const ids = new Set([...(node?.extension?.referenceIds ?? []), ...sections.flatMap(s=>s.referenceIds ?? [])]);
+  const sources = [...new Set([...(node?.sources ?? []), ...(references ?? []).filter(r=>ids.has(r.id)).map(r=>r.url)])];
   const linked = node ? relations.filter(item=>item.source===node.id||item.target===node.id) : [];
   useLayoutEffect(()=>{dialog.current?.showModal();},[]);
   useLayoutEffect(()=>{
@@ -46,8 +49,9 @@ export default function KnowledgeIndex({initial,nodes,relations,onClose,onLocate
       <h2 ref={heading} id="dialog-title" tabIndex={-1}>{node?.title||relation?.label||'知识索引'}</h2></div>
       {!!history.current.length&&<button onClick={back}>← 返回</button>}<button onClick={()=>dialog.current?.close()}>关闭 ×</button></header>
     <div id="dialog-body">{node ? <div className="record-layout"><div className="record-text">
-      <p className="record-lead">{node.summary}</p><p className="body-copy">{node.body}</p><section className="record-sources"><h3>来源</h3>
-      {node.sources.length?node.sources.map((s,i)=>/^https?:\/\//i.test(s)?<a className="source-link" key={i} href={s} target="_blank" rel="noopener noreferrer">{s}</a>:<p key={i}>{s}</p>):<p>此条目尚未附来源。</p>}</section>
+      {sections.length ? sections.map((s,i)=><section key={i}><h3>{s.heading}</h3><p className="body-copy">{s.body}</p></section>) :
+      <><p className="record-lead">{node.summary}</p><p className="body-copy">{node.body}</p></>}<section className="record-sources"><h3>来源</h3>
+      {sources.length?sources.map((s,i)=>/^https?:\/\//i.test(s)?<a className="source-link" key={i} href={s} target="_blank" rel="noopener noreferrer">{s}</a>:<p key={i}>{s}</p>):<p>此条目尚未附来源。</p>}</section>
       <button className="locate-record" onClick={()=>{dialog.current?.close();onLocate(node.id);}}>在图中定位 ↗</button></div>
       <section className="record-links"><h3>全部关联 · {linked.length}</h3>{linked.map(r=><button key={r.id} className="rel-row" data-entry={'relation:'+r.id} onClick={()=>open({kind:'relation',id:r.id})}><span>{r.label}</span><span aria-hidden="true">↗</span></button>)}</section></div>
     :relation ? <div className="record-layout"><div><h3>关系依据</h3><p className="body-copy">{relation.reason}</p></div><section className="record-links"><h3>关联节点</h3>

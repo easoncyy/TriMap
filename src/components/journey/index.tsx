@@ -3,6 +3,7 @@ import { useMemo, type ComponentType } from 'react';
 import { Compass, Search } from 'lucide-react';
 import type { JourneyProps, LaboratoryProps } from '../course-interfaces';
 import type { Published } from '../research/catalog';
+import type { Navigation } from '../knowledge/Readers';
 import { StudyDialog } from '../research/StudyDialog';
 import { JourneyBar } from './JourneyBar';
 import { useStudy } from './useStudy';
@@ -14,6 +15,7 @@ export type CourseOptions = Omit<JourneyProps, 'graph'> & {
   atlasId: string;
   versions?: Published[];
   blocked?: boolean;
+  renderArchive?: (visit: Navigation['onVisit']) => React.ReactNode;
   Laboratory?: ComponentType<LaboratoryProps>;
   onEnter: () => void;
   onExit: () => void;
@@ -62,6 +64,7 @@ export function useCourseInteractions(options: CourseOptions) {
       {controller.dialog && (
         <StudyDialog
           {...controller}
+          renderArchive={options.renderArchive}
           {...controller.dialog}
           renderLaboratory={
             Lab && graph

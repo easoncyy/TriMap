@@ -34,6 +34,7 @@ type Props = Navigation &
     progress: Record<string, number>;
     recent: string[];
     target?: Visit;
+    renderArchive?: (visit: Navigation['onVisit']) => ReactNode;
     renderLaboratory?: (id?: string) => ReactNode;
   };
 
@@ -337,6 +338,7 @@ export function StudyDialog({
   recent,
   pair,
   onPair,
+  renderArchive,
   renderLaboratory,
   ...nav
 }: Props) {
@@ -416,6 +418,7 @@ export function StudyDialog({
             </>
           )}
           {view === 'compare' && <Comparison {...nav} pair={pair} onPair={onPair} />}
+          {view === 'research' && !target && renderArchive?.(onVisit)}
           {view === 'research' && (
             <Research {...nav} key={target ? identity(target) : 'timeline'} target={target} />
           )}
