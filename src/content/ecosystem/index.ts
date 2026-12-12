@@ -4,6 +4,7 @@ import { resources } from './resources.ts';
 import { captions, urls } from './legacy.ts';
 import { relations, laboratoryLinks } from './relations.ts';
 
+export { getEcosystemNavigation } from './navigation.ts';
 export { getPaperCards, paperNotes } from './cards.ts';
 export { ecosystemLinks, paperLinks, laboratoryLinks } from './relations.ts';
 export { timeline, timelineLinks } from './timeline.ts';

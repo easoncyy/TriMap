@@ -39,3 +39,27 @@ const historyView = { events: timeline, links: timelineLinks };
 - Supervisor 聚合时，可将 references 传给 createCognition，并把公共及认知题录传给 createDomainModule。如领域模块仍独立登记 EmbodiedRAG，使用 `reuseReferences(domain, {'ref-domain-embodiedrag':'ref-embodiedrag'})`。它返回副本，版本冲突会中止。
 - 实验模块合入后可用 `withLaboratory(experiments.experiments ?? [])` 替换生态默认模块，按现有 ID 关联 exp-a、exp-b、exp-c。勿同时注册两份。独立状态保留建议文字。跨库关系可读 paperLinks、ecosystemLinks、laboratoryLinks。时间轴与论文卡面板由 Supervisor 接线。
 - [ROS 2 实时编程教程](https://docs.ros.org/en/rolling/Capabilities/Motion-planning/Real-Time-Programming.html) 对应 ref-ros-realtime。原 Tutorials/Demos 路径返回 404，请由 Supervisor 审核旧来源的替换。本分支保留旧正文和来源。
+## 从正式图谱跳转
+
+在交互模块接入后，宿主可按当前课程快照建立导航。仅在 G65 入口调用。使用 `graph.research.references` 解析当前来源时，不要将其当作含版本和阅读范围的完整 `referenceRegistry` 传给 `getPaperCards`。
+
+```ts
+import { useMemo } from 'react';
+import { useCourseInteractions, type CourseOptions } from '@/components/journey';
+import { getEcosystemNavigation } from '@/content/ecosystem';
+
+function useCourseReader(options: CourseOptions) {
+  const { atlasId, graph } = options;
+  const nav = useMemo(
+    () => atlasId === 'g65' && graph ? getEcosystemNavigation(graph) : undefined,
+    [atlasId, graph],
+  );
+  const ui = useCourseInteractions({ ...options, graph: nav?.studyGraph ?? graph });
+  return { nav, ui };
+}
+```
+
+- 在点击回调中调用 `ui.onVisit(p.evidence)` 查看原文定位。每个 `nav.papers` 条目还提供 `node`、`paper`、`code` 和 `question`，均可直接传给 onVisit。展示定位用 `p.locator`。完整论文卡按 `key` 匹配。
+- `nav.events` 的 `id` 仅用于时间轴。点击事件调用 `ui.onVisit(event.node)`，点击其来源传 `event.references[i]`。OpenVLA 首稿与 v3 是两个事件，落在同一节点。
+- `nav.links` 的 `from`、`to` 按时间排列。10 条有实质依据的连线可用 `if (link.relation) ui.onVisit(link.relation)` 打开原方向的关系镜。3 条仅表示时间先后，分别是 Dex-Net 2.0 到 RT-1、CLIP 到 Grounding DINO、OpenVLA 到 π₀。最后一对另有论文比较关系，不能用来表示继承。
+- `studyGraph` 仅供阅读。关系镜从 `ui.study.edgeById` 取带引用的对象。保存、编辑与导出继续使用原图。缺少研究目录时导航列表为空，固定版本不符或关系被改写时跳过相应入口。技术事件不写入研究记录。
