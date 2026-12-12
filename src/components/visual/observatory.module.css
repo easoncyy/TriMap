@@ -1,3 +1,18 @@
+/* OFL title subsets. Original attribution and license in public/optical/type. */
+@font-face {
+  font-family: 'TriMap Nebula Title';
+  font-weight: 900;
+  font-display: swap;
+  src: url('/optical/type/nebula-headline.woff2') format('woff2');
+  unicode-range: U+4EBA, U+4F5C, U+5177, U+5411, U+5668, U+64CD, U+673A, U+7684, U+80FD, U+89C6, U+89C9, U+8EAB, U+9762;
+}
+@font-face {
+  font-family: 'TriMap Nebula Title';
+  font-weight: 900;
+  font-display: swap;
+  src: url('/optical/type/nebula-zhi.woff2') format('woff2');
+  unicode-range: U+667A;
+}
 /* Frame tokens. Compact <= 767, portrait <= 900, workbench >= 1200. */
 .observatory-frame,
 .observatory-home,
@@ -39,6 +54,10 @@
   background: var(--atlas-canvas);
 }
 .observatory-home {
+  --obs-ui: system-ui, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --obs-display: 'Observatory Display', 'Songti SC', SimSun, Georgia, serif;
+  --type-latin-display: Georgia, serif;
+  --type-editorial: 'Songti SC', SimSun, serif;
   --gutter: clamp(24px, 4vw, 96px);
   min-height: 100svh;
   isolation: isolate;
@@ -178,7 +197,7 @@
   text-shadow: 0 2px 16px #030709;
 }
 .hero-text h1 {
-  font: 400 clamp(30px, 3.3vw, 56px) / 1.36 var(--type-glitch-display, var(--obs-display));
+  font: 900 clamp(30px, 3.3vw, 56px) / 1.36 'TriMap Nebula Title', var(--obs-display);
   letter-spacing: 0.09em;
   margin: 0;
 }

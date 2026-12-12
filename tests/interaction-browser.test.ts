@@ -39,10 +39,32 @@ if (process.env.TRIMAP_STUDY_BROWSER === '1')
       await page.getByText('为什么机器人看得见杯子，却依然可能抓不稳它？', { exact: true }).waitFor();
       const published = await (await page.request.get(base + '/api/atlas?id=g65')).json();
       await page.waitForFunction((count: number) => document.querySelector('dd')?.textContent === String(count), published.nodes.length);
+      await page.evaluate(() => document.fonts.ready);
+      await shot('nebula-home');
+      const clusters = page.locator('a[data-lens]');
+      assert.deepEqual(await clusters.evaluateAll((els: HTMLAnchorElement[]) => els.map(a => {
+        const q = new URL(a.href).searchParams;
+        return [q.get('atlas'), q.get('lens'), q.get('focus')];
+      })), [['g65', 'domain', 'task'], ['g65', 'ecology', 'lerobot'], ['g65', 'cognition', 'question']]);
+      await page.setViewportSize({ width: 320, height: 720 });
+      assert.ok(await clusters.locator('strong').evaluateAll((els: HTMLElement[]) => els.length === 3 &&
+        els.every(el => el.offsetHeight < parseFloat(getComputedStyle(el).lineHeight) * 1.5 &&
+          el.getBoundingClientRect().right <= innerWidth)));
+      await shot('nebula-compact');
+      await page.setViewportSize({ width: 1440, height: 900 });
       await page.getByRole('link', { name: '探索知识星图' }).click();
       assert.equal(new URL(page.url()).searchParams.get('atlas'), 'g65');
       await selected('task');
       await page.waitForTimeout(650);
+      await shot('nebula-map');
+      assert.ok(await page.locator('.graph-host').evaluate((host: HTMLElement) => {
+        const layer = getComputedStyle(host, '::after');
+        const boxes = Array.from(host.querySelectorAll('.graph-label[data-placed=true]'), el => el.getBoundingClientRect());
+        return layer.backgroundImage.includes('nebula-near.webp') && Number(layer.opacity) > .5 &&
+          layer.animationName === 'none' && boxes.length > 1 &&
+          boxes.every((r, i) => boxes.slice(i+1).every(s =>
+            r.right <= s.left || r.left >= s.right || r.bottom <= s.top || r.top >= s.bottom));
+      }), 'reduced motion keeps a static nebula and non-overlapping overview labels');
       const before = await position();
       await click('学习路线');
       await click('开始学习');
@@ -141,6 +163,9 @@ if (process.env.TRIMAP_STUDY_BROWSER === '1')
           box = await n.locator('.prism-shape,.mirror-shape').first().boundingBox();
         const x = box.x + box.width / 2,
           y = box.y + box.height / 2;
+        assert.equal(await page.evaluate(([x, y]: number[]) =>
+          document.elementFromPoint(x, y)?.closest('[data-id]')?.getAttribute('data-id'), [x, y]), id,
+          'each visible object must receive drag events at its own center');
         const prior = await n.getAttribute('style');
         await page.mouse.move(x, y);
         await page.mouse.down();

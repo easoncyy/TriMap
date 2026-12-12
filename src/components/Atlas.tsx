@@ -220,7 +220,12 @@ export default function Atlas(){
  }
  const layoutNodes=linking?allNodes:candidateNodes,layoutEdges=linking?allEdges:candidateEdges;
  const pathTree=useMemo(()=>primaryTree(layoutNodes,layoutEdges,explorationRoot),[layoutNodes,layoutEdges,explorationRoot]);
- const defaultPositions=useMemo(()=>layoutPrisms(layoutNodes,pathTree,explorationRoot),[layoutNodes,pathTree,explorationRoot]);
+ // Keep saved coordinates intact on resize. Layout follows the screen only on
+ // first placement and when the reader explicitly requests an automatic layout.
+ const orbitLayout=store?.meta.course&&!linking&&prismMode==='dispersion'
+   ? (typeof window!=='undefined'&&window.matchMedia('(max-width: 600px) and (orientation: portrait)').matches?'portrait':'wide')
+   : 'classic';
+ const defaultPositions=useMemo(()=>layoutPrisms(layoutNodes,pathTree,explorationRoot,orbitLayout),[layoutNodes,pathTree,explorationRoot,orbitLayout]);
  const savedViewPositions=useMemo(()=>prismMode==='refraction'?Object.fromEntries(Object.entries(refractedPositions).filter(([key])=>key.startsWith(viewKey+':')).map(([key,p])=>[key.slice(viewKey.length+1),p])):positions,[prismMode,refractedPositions,viewKey,positions]);
  const stablePositions=useMemo(()=>extendPositions(defaultPositions,savedViewPositions),[defaultPositions,savedViewPositions]);
  useEffect(()=>{
@@ -289,7 +294,7 @@ export default function Atlas(){
  function connectMirror(id:string,target:string){const m=activeMirrors.find(m=>m.id===id),e=allEdges.find(e=>e.id===m?.edgeId);if(!m||!e)return;const incoming=lightEndpoints(e).source;if(target===incoming||!allNodes.some(n=>n.id===target)){setError('请选择入射节点以外的知识棱镜');return;}setExpanded(false);setQuery('');setKind('全部类型');updateMirror(id,{targetId:target});setMirrorId(id);setRedirectTarget(target);setPickingMirror(false);setNotice('光线已连接到目标；如需修改知识关系，请保存为关系草稿');}
  const mirrorNodes=useMemo(()=>activeMirrors.map(m=>{const e=allEdges.find(e=>e.id===m.edgeId)!,ends=lightEndpoints(e);return {id:m.id,type:'mirror',className:e.id===navigationEdge?'navigation-mirror':undefined,ariaLabel:'关系：'+e.label,zIndex:3000,position:m.position,selected:m.id===mirrorId,data:{title:e.label,preview:!!m.targetId&&m.targetId!==ends.target,folded:false,onToggle:()=>toggleFold(e.id,false),angle:mirrorAngle(center(ends.source),{x:m.position.x+38,y:m.position.y+38},center(m.targetId||ends.target))}};}),[activeMirrors,allEdges,lightEndpoints,navigationEdge,mirrorId,toggleFold,center]);
  const frontier=useMemo(()=>linking||searching?[]:folded.frontier.filter(f=>visibleIds.has(f.source)&&f.edge.id!==navigationEdge),[linking,searching,folded,visibleIds,navigationEdge]);
- const frontierPositions=useMemo(()=>frontier.every(f=>savedMirrors.has(f.edge.id))?{}:routeFrontiers(graphPositions,frontier,explorationRoot,Object.fromEntries(opticalEdges.map(e=>[e.id,savedMirrors.get(e.id)?.position||routed[e.id]]))),[graphPositions,frontier,explorationRoot,savedMirrors,routed,opticalEdges]);
+ const frontierPositions=useMemo(()=>frontier.every(f=>savedMirrors.has(f.edge.id))?{}:routeFrontiers(graphPositions,frontier,explorationRoot,Object.fromEntries(opticalEdges.map(e=>[e.id,savedMirrors.get(e.id)?.position||routed[e.id]])),orbitLayout),[graphPositions,frontier,explorationRoot,savedMirrors,routed,opticalEdges,orbitLayout]);
  const frontierNodes=useMemo(()=>frontier.map(f=>{const saved=savedMirrors.get(f.edge.id);const position=saved?.position||frontierPositions[f.edge.id];return {id:'frontier:'+f.edge.id,type:'mirror',ariaLabel:'关系：'+f.edge.label,position,zIndex:3000,selected:mirrorId==='frontier:'+f.edge.id,data:{title:f.edge.label,relationId:f.edge.id,folded:true,targetTitle:allNodes.find(n=>n.id===f.target)?.title,onToggle:()=>toggleFold(f.edge.id,true),angle:35}};}),[frontier,savedMirrors,frontierPositions,mirrorId,allNodes,toggleFold]);
  // Persist automatic mirror positions too: folding changes visibility, never the layout.
  useEffect(()=>{
@@ -303,7 +308,7 @@ export default function Atlas(){
  const paintedEdges=useMemo(()=>spot?graphEdges.map(e=>({...e,className:('className' in e?e.className||'':'')+' '+spot.edgeClass(e.data.relationId)})):graphEdges,[spot,graphEdges]);
  function autoLayout(){setReveal(null);
   const nodes=linking?allNodes:candidateNodes,edges=linking?allEdges:candidateEdges;
-  const l=balancedLayout(nodes,edges,explorationRoot);
+  const l=balancedLayout(nodes,edges,explorationRoot,orbitLayout);
   setManualPositions(ids=>ids.filter(id=>!nodes.some(n=>n.id===id||viewKey+':'+n.id===id)));
   if(prismMode==='refraction'&&!linking)setRefractedPositions(p=>({...p,...Object.fromEntries(Object.entries(l.prisms).map(([id,point])=>[viewKey+':'+id,point]))}));
   else setPositions(p=>({...p,...l.prisms}));

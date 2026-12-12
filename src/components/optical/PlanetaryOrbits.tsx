@@ -37,7 +37,8 @@ export const PlanetaryOrbits=memo(function PlanetaryOrbits({nodes}:{nodes:Node[]
     ink.addColorStop(1,'rgba(216,188,136,.77)');
     ctx.strokeStyle=ink;
     ctx.globalAlpha=i===1?.88:.72;
-    ctx.lineWidth=i===1?3.2:2.2;
+    // Keep the three rings legible even when fitting a dense atlas.
+    ctx.lineWidth=Math.max(i===1?3.2:2.2,(i===1?.85:.55)/zoom);
     ctx.setLineDash([]);
     ctx.beginPath();ctx.ellipse(cx,0,r,ry,0,0,2*Math.PI);ctx.stroke();
     if(i===1){

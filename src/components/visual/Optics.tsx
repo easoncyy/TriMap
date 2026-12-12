@@ -82,6 +82,35 @@ export function Crystal({ material, selected = false }: { material: Material; se
   );
 }
 
+// Desktop glass comes from GraphCanvas. The same faceted silhouette remains
+// visible during drag, on touch screens and without WebGL.
+function PrismGlass({ selected }: { selected: boolean }) {
+  const id = useId().replace(/[^a-z0-9]/gi, '');
+  return <>
+    <svg aria-hidden="true" viewBox="0 0 120 120" width="100%" height="100%">
+      <defs>
+        <linearGradient id={id} x1="0" y1="0" x2=".86" y2="1">
+          <stop stopColor="#f8ffff" />
+          <stop offset=".44" stopColor="#abd0dc" stopOpacity=".78" />
+          <stop offset=".53" stopColor="#e3f9ff" stopOpacity=".95" />
+          <stop offset="1" stopColor="#6389a0" stopOpacity=".46" />
+        </linearGradient>
+      </defs>
+      <g className="crystal-fallback">
+        <path fill={`url(#${id})`} d="M57 7 16 78 60 107 102 76Z" />
+        <path fill="#153848" opacity=".56" d="M57 7 102 76 60 107Z" />
+        <path fill="#e1f8ff" opacity=".43" d="M57 7 16 78 44 59Z" />
+        <path fill="var(--node-color)" opacity=".47" d="M16 78 44 59 102 76 60 107Z" />
+        <path fill="#fff" opacity=".22" d="M44 59 60 107 16 78Z" />
+        <polyline points="16,78 57,7 102,76 60,107 16,78 60,68 102,76" stroke="#e7faff" strokeWidth="1.5" fill="none" opacity=".74" />
+        <line x1="57" y1="7" x2="60" y2="107" stroke="white" opacity=".75" />
+      </g>
+      {selected && <ellipse cx="60" cy="68" rx="58" ry="16" transform="rotate(-18 60 68)" stroke="#f3d6a2" strokeWidth=".95" fill="none" opacity=".72" />}
+    </svg>
+    {selected && <><i className="facet-sheen" /><i className="satellite-plane"><i className="satellite-turn" /></i></>}
+  </>;
+}
+
 export function KnowledgePrism({ id, data, selected }: NodeProps) {
   const added = useContext(AddedNodes)?.has(id);
   const level = useStore((state) => scene(state).levels.get(id));
@@ -96,7 +125,7 @@ export function KnowledgePrism({ id, data, selected }: NodeProps) {
       data-added={added || undefined}
       data-form={material}
       data-level={level}
-      style={{ '--node-color': String(data.color) } as CSSProperties}
+      style={{ '--node-color': String(data.color), '--orbit-delay': '-2s' } as CSSProperties}
     >
       <Handle type="target" position={Position.Left} />
       <div
@@ -104,7 +133,7 @@ export function KnowledgePrism({ id, data, selected }: NodeProps) {
         aria-hidden="true"
         style={{ transform: 'scale(' + Number(data.orbitScale ?? 1) + ')' }}
       >
-        <Crystal material={material} selected={selected} />
+        <PrismGlass selected={selected || root} />
       </div>
       <div className="graph-label">
         <strong>{String(data.title)}</strong>
@@ -180,6 +209,7 @@ export function SpectralEdge(props: EdgeProps) {
     <g
       ref={group}
       className={step === undefined ? undefined : css.trace}
+      data-frontier={props.target.startsWith('frontier:') || undefined}
       data-main={main}
       data-phase={step}
       data-backward={backward || undefined}

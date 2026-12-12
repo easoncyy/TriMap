@@ -81,7 +81,7 @@ body:has(#library[open]) {overflow:hidden;}
   letter-spacing: -.012em;
   text-wrap: balance;
 }
-#library #dialog-title:focus { outline:none; }
+
 #library .dialog-head button {
   flex:none;
   color:#d3d5cd;
@@ -222,13 +222,13 @@ body:has(#library[open]) {overflow:hidden;}
  .studio.observatory-workspace .graph-host[data-dense=true] .prism-shape{scale:clamp(1,calc(var(--label-scale,1)*.19),8)}
  .studio.observatory-workspace .graph-host[data-dense=true] .selected .prism-shape{scale:clamp(1.1,calc(var(--label-scale,1)*.4),12)}
 }
-#library #dialog-title:focus-visible{outline:0;text-decoration:underline;text-decoration-color:#9a8c73;text-decoration-thickness:1px;text-underline-offset:.2em}
+#library #dialog-title:focus-visible{outline:2px solid var(--atlas-focus,#dec59a);outline-offset:4px}
 @media(max-width:767px){
  .studio.observatory-workspace .topbar .brand{min-height:44px}
  .studio.observatory-workspace .graph-host .react-flow__attribution a{display:grid;place-content:end;min-width:44px;min-height:44px}
 }
 @media (max-width:767px), (pointer:coarse) and (orientation:landscape) and (max-height:540px) {
- .studio.observatory-workspace .graph-host .react-flow__node-spectral.selectable:focus-visible{outline:none}
+ .studio.observatory-workspace .graph-host .react-flow__node-spectral.selectable:focus-visible{outline:2px solid var(--atlas-focus);outline-offset:4px}
  .graph-host .react-flow__node-spectral:focus-visible .graph-label strong{text-decoration:underline;text-underline-offset:.18em}
 }
 @media(pointer:coarse){.studio.observatory-workspace .routing-mirror .mirror-fold{width:44px;height:44px;top:-14px}}

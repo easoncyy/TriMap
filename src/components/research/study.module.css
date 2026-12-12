@@ -384,8 +384,9 @@
     display: none;
   }
 }
-.dialog h2:focus {
-  outline: none;
+.dialog h2:focus-visible {
+  outline: 2px solid var(--atlas-focus);
+  outline-offset: 3px;
 }
 .dialog dt {
   font-weight: 650;
