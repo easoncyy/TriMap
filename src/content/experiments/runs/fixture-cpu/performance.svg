@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 450">
+<rect width="900" height="450" fill="#0d151e"/>
+<g fill="#eaf2f8" font-family="sans-serif" font-size="17">
+<text x="30" y="40" font-size="23">SYNTHETIC TEST ONLY · cpu</text>
+<text x="30" y="82">Input</text><text x="145" y="82">Mean / P95 latency (ms)</text>
+<text x="552" y="82">Recall</text><text x="736" y="82">Center error</text>
+<text x="30" y="125">320 px</text>
+<rect x="145" y="112" width="70.5572656574608" height="14" fill="#72d6ff"/>
+<circle cx="224.2835929887742" cy="119" r="5" fill="white"/>
+<text x="145" y="148">53.01 / 59.57</text>
+<rect x="552" y="112" width="112.0" height="14" fill="#6be9bd"/>
+<text x="552" y="148">80.0%</text>
+<text x="736" y="148">6.38 px</text>
+<text x="30" y="203">480 px</text>
+<rect x="145" y="190" width="120.0353477904622" height="14" fill="#72d6ff"/>
+<circle cx="455.8594990188497" cy="197" r="5" fill="white"/>
+<text x="145" y="226">90.19 / 233.57</text>
+<rect x="552" y="190" width="28.0" height="14" fill="#6be9bd"/>
+<text x="552" y="226">20.0%</text>
+<text x="736" y="226">8.50 px</text>
+<text x="30" y="281">640 px</text>
+<rect x="145" y="268" width="132.09663855415042" height="14" fill="#72d6ff"/>
+<circle cx="322.87572953461597" cy="275" r="5" fill="white"/>
+<text x="145" y="304">99.25 / 133.65</text>
+<rect x="552" y="268" width="28.0" height="14" fill="#6be9bd"/>
+<text x="552" y="304">20.0%</text>
+<text x="736" y="304">15.86 px</text>
+<text x="30" y="359">960 px</text>
+<rect x="145" y="346" width="234.7335920915887" height="14" fill="#72d6ff"/>
+<circle cx="463.18181818181813" cy="353" r="5" fill="white"/>
+<text x="145" y="382">176.37 / 239.07</text>
+<rect x="552" y="346" width="0.0" height="14" fill="#6be9bd"/>
+<text x="552" y="382">0.0%</text>
+<text x="736" y="382">N/A</text>
+</g></svg>

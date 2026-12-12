@@ -1,0 +1,279 @@
+{
+  "version": 1,
+  "kind": "simulation",
+  "stepMs": 50,
+  "baselineMs": 100,
+  "seeds": [
+    65,
+    314,
+    2718,
+    2026
+  ],
+  "frames": 120,
+  "results": [
+    {
+      "id": "A1",
+      "config": {
+        "speed": 200,
+        "inference": 70,
+        "communication": 20,
+        "capture": 10,
+        "noise": 0,
+        "jitter": 0,
+        "tolerance": 20,
+        "holdMs": 0,
+        "motion": "line",
+        "strategy": "hold"
+      },
+      "n": 480,
+      "mean": 19.99999999999999,
+      "median": 20,
+      "p95": 20.000000000000117,
+      "max": 20.000000000000217,
+      "withinRate": 1,
+      "residual": 2.1671553440683056e-13
+    },
+    {
+      "id": "A1-fast",
+      "config": {
+        "speed": 400,
+        "inference": 30,
+        "communication": 20,
+        "capture": 10,
+        "noise": 0,
+        "jitter": 0,
+        "tolerance": 20,
+        "holdMs": 0,
+        "motion": "line",
+        "strategy": "hold"
+      },
+      "n": 480,
+      "mean": 23.999999999999957,
+      "median": 24.00000000000001,
+      "p95": 24.000000000000124,
+      "max": 24.000000000000437,
+      "withinRate": 0,
+      "residual": 4.369837824924616e-13
+    },
+    {
+      "id": "A2",
+      "config": {
+        "speed": 100,
+        "inference": 70,
+        "communication": 20,
+        "capture": 10,
+        "noise": 2,
+        "jitter": 25,
+        "tolerance": 10,
+        "holdMs": 150,
+        "motion": "turn",
+        "strategy": "hold"
+      },
+      "n": 480,
+      "mean": 24.30530519414157,
+      "median": 24.019658576370844,
+      "p95": 36.511963989690564,
+      "max": 40.10647852123693,
+      "withinRate": 0,
+      "residual": null
+    },
+    {
+      "id": "A2-fast",
+      "config": {
+        "speed": 350,
+        "inference": 70,
+        "communication": 20,
+        "capture": 10,
+        "noise": 2,
+        "jitter": 25,
+        "tolerance": 40,
+        "holdMs": 150,
+        "motion": "turn",
+        "strategy": "hold"
+      },
+      "n": 480,
+      "mean": 84.9863804342014,
+      "median": 84.05958229078848,
+      "p95": 128.02514720912643,
+      "max": 136.19501819318063,
+      "withinRate": 0,
+      "residual": null
+    },
+    {
+      "id": "A3-70-hold",
+      "config": {
+        "speed": 200,
+        "inference": 70,
+        "communication": 20,
+        "capture": 10,
+        "noise": 2,
+        "jitter": 25,
+        "tolerance": 20,
+        "holdMs": 150,
+        "motion": "turn",
+        "strategy": "hold"
+      },
+      "n": 480,
+      "mean": 48.57131644445361,
+      "median": 48.29571175903786,
+      "p95": 72.87616167765327,
+      "max": 78.33448020300143,
+      "withinRate": 0,
+      "residual": null
+    },
+    {
+      "id": "A3-70-velocity",
+      "config": {
+        "speed": 200,
+        "inference": 70,
+        "communication": 20,
+        "capture": 10,
+        "noise": 2,
+        "jitter": 25,
+        "tolerance": 20,
+        "holdMs": 150,
+        "motion": "turn",
+        "strategy": "velocity"
+      },
+      "n": 480,
+      "mean": 16.837588252899746,
+      "median": 15.642971461077714,
+      "p95": 31.874437051584223,
+      "max": 39.77175829477965,
+      "withinRate": 0.6333333333333333,
+      "residual": null
+    },
+    {
+      "id": "A3-70-refresh",
+      "config": {
+        "speed": 200,
+        "inference": 70,
+        "communication": 20,
+        "capture": 10,
+        "noise": 2,
+        "jitter": 25,
+        "tolerance": 20,
+        "holdMs": 150,
+        "motion": "turn",
+        "strategy": "refresh"
+      },
+      "n": 480,
+      "mean": 19.438069102737227,
+      "median": 19.075549356544457,
+      "p95": 31.47455123718991,
+      "max": 37.226309077780506,
+      "withinRate": 0.5416666666666666,
+      "residual": null
+    },
+    {
+      "id": "A3-70-combined",
+      "config": {
+        "speed": 200,
+        "inference": 70,
+        "communication": 20,
+        "capture": 10,
+        "noise": 2,
+        "jitter": 25,
+        "tolerance": 20,
+        "holdMs": 150,
+        "motion": "turn",
+        "strategy": "combined"
+      },
+      "n": 480,
+      "mean": 4.862482052056157,
+      "median": 4.585174729080343,
+      "p95": 10.024017731201198,
+      "max": 13.723367777020373,
+      "withinRate": 1,
+      "residual": null
+    },
+    {
+      "id": "A3-15-hold",
+      "config": {
+        "speed": 200,
+        "inference": 15,
+        "communication": 20,
+        "capture": 10,
+        "noise": 2,
+        "jitter": 25,
+        "tolerance": 20,
+        "holdMs": 150,
+        "motion": "turn",
+        "strategy": "hold"
+      },
+      "n": 480,
+      "mean": 37.94475996401423,
+      "median": 38.10235776014683,
+      "p95": 58.13887669277003,
+      "max": 63.54121677398459,
+      "withinRate": 0.016666666666666666,
+      "residual": null
+    },
+    {
+      "id": "A3-15-velocity",
+      "config": {
+        "speed": 200,
+        "inference": 15,
+        "communication": 20,
+        "capture": 10,
+        "noise": 2,
+        "jitter": 25,
+        "tolerance": 20,
+        "holdMs": 150,
+        "motion": "turn",
+        "strategy": "velocity"
+      },
+      "n": 480,
+      "mean": 11.513129409191114,
+      "median": 10.703096239230447,
+      "p95": 22.403249462915905,
+      "max": 28.617904683147383,
+      "withinRate": 0.88125,
+      "residual": null
+    },
+    {
+      "id": "A3-15-refresh",
+      "config": {
+        "speed": 200,
+        "inference": 15,
+        "communication": 20,
+        "capture": 10,
+        "noise": 2,
+        "jitter": 25,
+        "tolerance": 20,
+        "holdMs": 150,
+        "motion": "turn",
+        "strategy": "refresh"
+      },
+      "n": 480,
+      "mean": 8.717472365586088,
+      "median": 7.8542983176269185,
+      "p95": 16.93229406585169,
+      "max": 21.58397268174262,
+      "withinRate": 0.99375,
+      "residual": null
+    },
+    {
+      "id": "A3-15-combined",
+      "config": {
+        "speed": 200,
+        "inference": 15,
+        "communication": 20,
+        "capture": 10,
+        "noise": 2,
+        "jitter": 25,
+        "tolerance": 20,
+        "holdMs": 150,
+        "motion": "turn",
+        "strategy": "combined"
+      },
+      "n": 480,
+      "mean": 2.575207487700355,
+      "median": 2.3854438415685864,
+      "p95": 4.95478331985427,
+      "max": 7.510484729390431,
+      "withinRate": 1,
+      "residual": null
+    }
+  ]
+}

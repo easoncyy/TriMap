@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="566" viewBox="0 0 960 566" role="img">
+<title>转弯轨迹的配对模拟，平均误差和 P95，单位毫米</title>
+<rect width="960" height="566" fill="#0d151e"/>
+<g fill="#eaf2f8" font-family="system-ui,sans-serif" font-size="16">
+<text x="32" y="45" font-size="24">预测策略与位置误差 · 二维模拟</text>
+<text x="32" y="80" fill="#acbfd0">每项 4 条轨迹 × 120 帧　｜　色条为均值，白点为 P95　｜　虚线为 20 mm 阈值</text>
+<text x="32" y="125">策略 / 推理延迟</text><text x="800" y="125">均值 / P95 (mm)</text>
+<path d="M200 138v388" stroke="#304358"/><text x="200" y="125" text-anchor="middle">0</text><path d="M335 138v388" stroke="#304358"/><text x="335" y="125" text-anchor="middle">20</text><path d="M470 138v388" stroke="#304358"/><text x="470" y="125" text-anchor="middle">40</text><path d="M605 138v388" stroke="#304358"/><text x="605" y="125" text-anchor="middle">60</text><path d="M740 138v388" stroke="#304358"/><text x="740" y="125" text-anchor="middle">80</text>
+<path d="M335 138v388" stroke="#f2bc68" stroke-dasharray="6 6"/>
+<g transform="translate(0 160)">
+<text x="32" y="6">沿用历史位置 · 70 ms</text>
+<rect x="200" y="-7" width="327.8563860000619" height="14" fill="#5ec4f2"/>
+<circle cx="691.9140913241596" r="5" fill="white"/>
+<text x="800" y="6">48.57 / 72.88</text></g><g transform="translate(0 207)">
+<text x="32" y="6">匀速外推 · 70 ms</text>
+<rect x="200" y="-7" width="113.65372070707326" height="14" fill="#5ec4f2"/>
+<circle cx="415.1524500981935" r="5" fill="white"/>
+<text x="800" y="6">16.84 / 31.87</text></g><g transform="translate(0 254)">
+<text x="32" y="6">周期重观测 · 70 ms</text>
+<rect x="200" y="-7" width="131.2069664434763" height="14" fill="#5ec4f2"/>
+<circle cx="412.4532208510319" r="5" fill="white"/>
+<text x="800" y="6">19.44 / 31.47</text></g><g transform="translate(0 301)">
+<text x="32" y="6">重观测后外推 · 70 ms</text>
+<rect x="200" y="-7" width="32.82175385137907" height="14" fill="#5ec4f2"/>
+<circle cx="267.6621196856081" r="5" fill="white"/>
+<text x="800" y="6">4.86 / 10.02</text></g><g transform="translate(0 362)">
+<text x="32" y="6">沿用历史位置 · 15 ms</text>
+<rect x="200" y="-7" width="256.12712975709604" height="14" fill="#4dd4ac"/>
+<circle cx="592.4374176761977" r="5" fill="white"/>
+<text x="800" y="6">37.94 / 58.14</text></g><g transform="translate(0 409)">
+<text x="32" y="6">匀速外推 · 15 ms</text>
+<rect x="200" y="-7" width="77.71362351204004" height="14" fill="#4dd4ac"/>
+<circle cx="351.22193387468235" r="5" fill="white"/>
+<text x="800" y="6">11.51 / 22.40</text></g><g transform="translate(0 456)">
+<text x="32" y="6">周期重观测 · 15 ms</text>
+<rect x="200" y="-7" width="58.84293846770612" height="14" fill="#4dd4ac"/>
+<circle cx="314.2929849444989" r="5" fill="white"/>
+<text x="800" y="6">8.72 / 16.93</text></g><g transform="translate(0 503)">
+<text x="32" y="6">重观测后外推 · 15 ms</text>
+<rect x="200" y="-7" width="17.382650541977398" height="14" fill="#4dd4ac"/>
+<circle cx="233.44478740901633" r="5" fill="white"/>
+<text x="800" y="6">2.58 / 4.95</text></g>
+</g></svg>
