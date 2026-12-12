@@ -25,7 +25,9 @@ const domain = createDomainModule([...references.references, ...(cognition.refer
 
 ```sh
 TRIMAP_LAB_ROOT="$LAB_CHECKOUT" TRIMAP_REFERENCES_ROOT="$ECO_CHECKOUT" \
-node --experimental-strip-types --test tests/cognition-content.test.ts
+node --experimental-strip-types --test tests/cognition-*.test.ts
 ```
+
+认知回归从 raw.csv 的 x、y 和 predictedX、predictedY 重算欧氏距离，不读取 error、within 或汇总统计。P95 采用排序后在 0.95 × (n − 1) 处线性插值。默认读取当前检出的 CSV。独立分支缺少该文件时，直接从 Git 提交 f545713 读取，不落盘。若浅克隆缺少该提交，需设置 TRIMAP_LAB_ROOT 指向含原始文件的实验室检出。显式指定的目录缺少文件时测试将失败。
 
 实验室检出中可执行 `node src/content/experiments/run-a.mjs "$(mktemp -d)"`，核对 raw.csv 与 summary.json。按 seed 与 frame 连接两档 A3 记录，保留同一目标轨迹的相关性。20 毫米为原阈值，10 毫米为事后敏感性分析。
