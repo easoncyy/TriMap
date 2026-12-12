@@ -45,7 +45,7 @@ ATLAS_DB_FILE="$(mktemp -d)/atlas.sqlite" npm run start -- --port 3217
 
 《静海》是为 TriMap 合成的两分钟立体声循环曲。琴音、弦乐、玻璃泛音与混响均为程序合成，无外部录音采样。音频位于 [public/audio/mare.mp3](../../../public/audio/mare.mp3)。Next 和 Pages 入口各挂载一次 Soundtrack，页面内的 MusicButton 共用同一个播放器。
 
-默认尝试播放并淡入。浏览器拒绝时，首次点击、轻触或按键会重试。声音和动效分别控制，开启减少动态仍可听音乐。手动开关保存在当前浏览器的 `trimap-soundtrack`，后台标签页暂停，当前标签页的播放进度保存在 `trimap-mare-position`。禁用存储时仍可在当前页面控制音乐。
+新开标签页默认尝试播放并淡入。浏览器拒绝时，首次点击、轻触或按键会重试。右上角声波按钮可手动关闭音乐，刷新和站内跳转都保留静音。静音选择和播放进度分别保存在当前标签页的 sessionStorage（`trimap-soundtrack` 和 `trimap-mare-position`）。后台标签页暂停。声音和动效分别控制，开启减少动态仍可听音乐。禁用存储时仍可在当前页面控制音乐。
 
 [音乐回归](../../../tests/soundtrack-browser.test.ts) 沿用项目浏览器测试的环境变量，覆盖允许和限制自动播放两种策略、实验室往返、关闭后刷新和手动恢复。
 

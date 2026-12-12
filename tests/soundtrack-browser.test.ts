@@ -14,7 +14,8 @@ if (process.env.TRIMAP_STUDY_BROWSER === '1') {
         args: ['--mute-audio', '--autoplay-policy=' + policy],
       });
       try {
-        const page = await browser.newPage({ reducedMotion: 'reduce' });
+        const context = await browser.newContext({ reducedMotion: 'reduce' });
+        const page = await context.newPage();
         page.setDefaultTimeout(8000);
         const control = (state: string) => page.locator('header [data-music="' + state + '"]:visible').first();
         const audio = page.locator('audio');
@@ -50,6 +51,19 @@ if (process.env.TRIMAP_STUDY_BROWSER === '1') {
         await page.reload();
         await control('off').waitFor();
         await page.locator('#home-heading').click();
+        assert.ok(await audio.evaluate((a: HTMLAudioElement) => a.paused));
+        // Muting this visit must not disable music on a fresh visit in the same browser.
+        const fresh = await context.newPage();
+        fresh.setDefaultTimeout(8000);
+        await fresh.goto(page.url());
+        if (policy === 'user-gesture-required') {
+          await fresh.locator('#top > header [data-music=blocked]').waitFor();
+          await fresh.locator('#home-heading').click();
+        }
+        await fresh.locator('#top > header [data-music=playing]').waitFor();
+        await fresh.waitForFunction(() => (document.querySelector('audio')?.currentTime ?? 0) > 0.1);
+        await fresh.close();
+        await page.bringToFront();
         assert.ok(await audio.evaluate((a: HTMLAudioElement) => a.paused));
         await control('off').click();
         await playing();

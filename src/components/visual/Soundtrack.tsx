@@ -12,7 +12,7 @@ export function useSoundtrack() {
 }
 
 // One transport for the whole site, including dialogs and the three maps.
-// Read the preference before calling play so a muted visit is silent from the first frame.
+// A fresh tab starts with music on. A manual mute lasts for this tab's visit.
 export function Soundtrack({ children }: { children: ReactNode }) {
   const player = useRef<HTMLAudioElement>(null);
   const toggle = useRef(() => {});
@@ -24,9 +24,13 @@ export function Soundtrack({ children }: { children: ReactNode }) {
     let enabled = true;
     let request = 0;
     let frame = 0;
-    try {
-      enabled = localStorage.getItem(preference) !== 'off';
-    } catch {}
+    function resumeVisit() {
+      // Re-read on history restoration in case another page in this tab muted the track.
+      try {
+        enabled = sessionStorage.getItem(preference) !== 'off';
+      } catch {}
+      choose(enabled);
+    }
     function restore() {
       try {
         const seconds = Number(sessionStorage.getItem(position));
@@ -89,7 +93,8 @@ export function Soundtrack({ children }: { children: ReactNode }) {
     toggle.current = () => {
       choose(mode !== 'playing' && mode !== 'starting');
       try {
-        localStorage.setItem(preference, enabled ? 'on' : 'off');
+        if (enabled) sessionStorage.removeItem(preference);
+        else sessionStorage.setItem(preference, 'off');
       } catch {}
     };
     function unlock(event: Event) {
@@ -101,9 +106,6 @@ export function Soundtrack({ children }: { children: ReactNode }) {
     function visibility() {
       if (document.hidden) suspend();
       else if (enabled && track.paused && mode !== 'unavailable') void start();
-    }
-    function sync(event: StorageEvent) {
-      if (event.key === preference) choose(event.newValue !== 'off');
     }
     function error() {
       if (enabled) update('unavailable');
@@ -127,10 +129,9 @@ export function Soundtrack({ children }: { children: ReactNode }) {
     document.addEventListener('visibilitychange', visibility, { signal });
     window.addEventListener('pagehide', suspend, { signal });
     window.addEventListener('pageshow', (event) => {
-      if (event.persisted) visibility();
+      if (event.persisted) resumeVisit();
     }, { signal });
-    window.addEventListener('storage', sync, { signal });
-    choose(enabled);
+    resumeVisit();
     return () => {
       listeners.abort();
       suspend();
