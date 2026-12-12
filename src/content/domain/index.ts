@@ -48,6 +48,18 @@ const paths: Partial<Record<DomainId, DomainId[]>> = {
   'app-specialized-training': ['app-data-coverage', 'vision-imitation-learning', 'vision-vla'],
 };
 
+// 每行含三列才会被阅读器识别为表格，图意单列，避免在序列化时丢失。
+function diagramSections(id: DomainId): KnowledgeSection[] {
+  const diagram = diagrams.find((d) => d.anchor === id);
+  if (!diagram) return [];
+  const labels = new Map(diagram.steps.map((s) => [s.id, s.label]));
+  const rows = diagram.arrows.map(([a, b, note]) => [labels.get(a), note, labels.get(b)].join('|'));
+  return [
+    { heading: '读图提示', body: diagram.alt },
+    { heading: diagram.title, body: ['起点|条件或传递量|去向', ...rows].join('\n') },
+  ];
+}
+
 function expand(id: DomainId, registered: Set<string>): KnowledgeExtension {
   const card: Card = cards[id];
   const refs = card.refs.map((key) => sources[key]);
@@ -60,13 +72,13 @@ function expand(id: DomainId, registered: Set<string>): KnowledgeExtension {
       .filter(isDomain)
       .slice(0, 3);
   const prerequisiteIds = links.filter((r) => r.label === '前置知识' && r.target === id).map((r) => r.source);
-  const diagram = diagrams.find((d) => d.anchor === id);
   // 阅读器会单独显示输入输出、原理、案例、边界、问题和参考资料。
   const sections: KnowledgeSection[] = [
     ...(id.startsWith('node-domain-') ? [] : [{ heading: '一句话理解', body: card.summary }]),
     { heading: '概念与动机', body: card.definition + '\n' + card.why },
     { heading: '输入与输出', body: card.io },
     { heading: '代表方法', body: card.methods },
+    ...diagramSections(id),
     { heading: '可能怎样失败', body: card.failure },
     { heading: '如何验证', body: card.evaluation },
     {
@@ -86,11 +98,6 @@ function expand(id: DomainId, registered: Set<string>): KnowledgeExtension {
         .join('\n'),
     },
   ];
-  if (diagram) {
-    const labels = new Map(diagram.steps.map((s) => [s.id, s.label]));
-    const rows = diagram.arrows.map(([a, b, note]) => [labels.get(a), note, labels.get(b)].join('|'));
-    sections.splice(4, 0, { heading: diagram.title, body: ['起点|条件或传递量|去向', ...rows].join('\n') });
-  }
   const words = [
     card.summary,
     card.definition,
