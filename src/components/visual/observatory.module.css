@@ -465,7 +465,7 @@
     transform: none;
     justify-content: space-between;
     height: 100%;
-    padding-right: 9%;
+    padding-right: 4%;
   }
   .orbits {
     width: 58%;
@@ -474,7 +474,8 @@
   .legend {
     text-align: left;
     margin: 0;
-    width: 33%;
+    flex: 0 0 39%;
+    min-width: max-content;
     gap: 3px;
   }
   .legend small {
@@ -482,8 +483,18 @@
     letter-spacing: 0.08em;
   }
   .legend strong {
-    font-size: 22px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: clamp(19px, 5.7vw, 22px);
     letter-spacing: 0.06em;
+    white-space: nowrap;
+  }
+  .legend strong svg {
+    position: static;
+    flex: none;
+    margin: 0;
+    transform: none;
   }
   .legend span {
     font-size: 12px;
