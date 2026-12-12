@@ -1,4 +1,5 @@
 import {course} from '../lib/course';
+import { MusicButton } from './visual/MusicButton';
 
 const maps = [
   {
@@ -82,6 +83,7 @@ export default function GalaxyGateway() {
           <i>SPECTRUM ATLAS</i>
         </a>
         <span className="gateway-edition">{course.group}</span>
+        <MusicButton />
       </header>
 
       <section className="gateway-intro">

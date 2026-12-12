@@ -1,11 +1,20 @@
+.loading {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  flex-direction:column;
+  padding:32px;
+  background:#080914 url('/visual/stars.webp') center / cover;
+  color:#c2d2ff;
+  min-height:100dvh;
+}
+.loading h2 {color:#f4f4fa;font:500 20px/1.6 system-ui,sans-serif}
+.loading button {min-height:44px;margin:4px;border-radius:10px}
 .frame {
   position: relative;
 }
 .tools {
   position: absolute;
-  right: 12px;
-  top: 4px;
-  z-index: 10;
   height: 44px;
   width: 44px;
   padding: 0;
@@ -96,263 +105,501 @@
   stroke-width: 3px !important;
 }
 
-/* The course uses the same sky, type roles and glass renderer as the original atlas.
-   Keep the deep-current and tidal-current textures unobscured, even when paused. */
+/* Every atlas keeps its owner and permissions. The frame is shared. */
 .frame :global(.studio.observatory-workspace) {
-  --atlas-canvas: #0d161b;
-  --atlas-chrome: #15212b;
-  --atlas-panel: #182630;
-  --atlas-raised: #24333d;
-  --atlas-line: #354955;
-  --atlas-ink: #f1efe5;
-  --atlas-muted: #b9c7c6;
-  --atlas-lens-domain: #86d9ec;
-  --atlas-lens-ecology: #8edeb7;
-  --atlas-lens-cognition: #f4b888;
-  --atlas-focus: #f2ce98;
-  --atlas-reading: #17242d;
-  --atlas-reading-line: #3e535d;
-  --atlas-reading-ink: var(--atlas-ink);
-  --atlas-reading-muted: var(--atlas-muted);
+  --type-ui: var(--obs-ui);
+  --type-body: var(--obs-ui);
+  --type-graph: var(--obs-ui);
+  --type-explorer: var(--obs-ui);
+  --type-heading: var(--obs-ui);
   --type-graph-size: 16px;
   --type-graph-focus: 18px;
+  --atlas-line: #aaaae12e;
+  --atlas-radius: 9px;
+  --atlas-reading: #101220;
+  --atlas-reading-ink: var(--atlas-ink);
+  --atlas-reading-muted: var(--atlas-muted);
+  --atlas-reading-focus: var(--lens);
+  --atlas-reading-line: var(--atlas-line);
+  --atlas-status-pending: var(--atlas-source-gold);
+  --gutter: clamp(14px, 2vw, 36px);
+  color-scheme: dark;
 }
+.frame :global(.studio.observatory-workspace :is(.topbar,.atlas-banner,.canvas-toolbar,.spectrum-tools,.sidebar,.modal,.usage-guide) button),
+.frame :global(.workspace-tools > summary),
+.frame .tools {
+  transition: background-color 170ms, color 170ms, border-color 170ms, scale 160ms var(--obs-ease);
+}
+.frame :global(.studio.observatory-workspace :is(.topbar,.atlas-banner,.canvas-toolbar,.spectrum-tools,.sidebar,.modal,.usage-guide) button:active:not(:disabled)),
+.frame .tools:active { scale: .96; }
+
 .frame :global(.studio.observatory-workspace .topbar) {
-  height: 60px;
-  min-height: 60px;
-  padding: 0 68px 0 22px;
+  padding-inline: var(--gutter) calc(var(--gutter) + 50px);
+  height: 66px;
+  justify-content: flex-start;
+  gap: 18px;
 }
-.frame :global(.studio .brand) {
-  flex-shrink: 0;
-}
-.frame :global(.studio .brand small) {
-  display: block;
-  font-size: 11px;
-}
-.frame :global(.studio .header-actions) {
-  gap: 6px;
-}
-.frame :global(.studio .local-dot) {
-  display: none;
-}
-.frame :global(.studio .header-actions [data-study-entry]) {
-  border-color: transparent;
-  background: transparent;
-  color: var(--atlas-ink);
-  padding-inline: 9px;
-}
-.frame :global(.studio .header-actions [data-study-entry]:hover) {
-  background: var(--atlas-raised);
-}
-.frame :global(.studio .header-actions [data-study-entry=journeys] svg) {
-  color: var(--atlas-source-gold);
-}
-.frame :global(.studio.observatory-workspace .course-banner) {
-  background: linear-gradient(110deg,#20303d 0%, #172732 49%, #101a20);
-  padding: 8px 22px;
-  gap: 16px;
-  min-height: 62px;
-}
-.frame :global(.studio.observatory-workspace .course-banner > div:first-child) {
+.frame :global(.studio.observatory-workspace .brand) {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 4px 18px;
+  min-width: 0;
+  gap: 10px;
+  text-decoration: none;
 }
-.frame :global(.studio .course-banner > div:first-child > span) {
-  font: 500 13px/1.5 var(--type-ui);
-  letter-spacing: .03em;
-  color: #eed1a1;
+.frame :global(.studio .topbar .brand svg) {
+  flex: none;
+  color: var(--atlas-lens-domain);
+  transition: transform .4s var(--obs-ease);
+}
+.frame :global(.studio .topbar .brand:hover svg) {transform: rotate(12deg)}
+.frame :global(.studio .topbar h1) {
+  margin: 0;
+  font: 550 21px/1.35 var(--obs-ui);
+  letter-spacing: -.035em;
+  text-overflow: ellipsis;
+  overflow: hidden;
   white-space: nowrap;
+  max-width: 24vw;
 }
-.frame :global(.studio.observatory-workspace .course-banner h1) {
-  font-size: clamp(23px,2.1vw,32px);
-  line-height: 1.18;
-  white-space: nowrap;
-}
-.frame :global(.studio.observatory-workspace .course-topic) {
-  color: #eee4d3;
-  font: 500 15px/1.45 var(--type-editorial);
-}
-.frame :global(.studio.observatory-workspace .course-topic small) {
-  font: 400 12px/1.6 var(--type-ui);
+.frame :global(.studio .map-owner) {
+  font-size: 13px;
   color: var(--atlas-muted);
+  padding-left: 16px;
+  border-left: 1px solid var(--atlas-line);
+  white-space: nowrap;
 }
-.frame :global(.studio .course-banner button) {
-  border-color: #40535e;
+.frame :global(.studio .header-actions) {margin-left:auto; gap:6px; flex-shrink:0}
+.frame :global(.studio.observatory-workspace .header-actions button),
+.frame :global(.studio.observatory-workspace .canvas-toolbar button),
+.frame :global(.studio.observatory-workspace .tool-main > button),
+.frame :global(.studio.observatory-workspace .workspace-tools > summary),
+.frame :global(.studio.observatory-workspace .atlas-banner button) {
+  display: inline-flex;
+  align-items:center;
+  justify-content:center;
+  color: var(--atlas-muted);
+  font: 450 14px/1.25 var(--obs-ui);
+  white-space: nowrap;
+  padding: 0 12px;
+  gap: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+}
+.frame :global(.studio .header-actions [data-study-entry=journeys]) {color:var(--atlas-ink)}
+.frame :global(.studio .header-actions [data-study-entry=journeys] svg) {color:var(--atlas-source-gold)}
+.frame :global(.studio .header-actions [data-study-entry=search]::after) {
+  content: '⌘ K';
+  display:inline-block;
+  font: 12px/1.5 var(--obs-ui);
+  color:var(--atlas-muted);
+  border:1px solid var(--atlas-line);
+  padding:0 4px;
+  border-radius: 4px;
+}
+.frame :global(.studio .header-actions[data-shortcut="Ctrl K"] [data-study-entry=search]::after) { content:"Ctrl K" }
+.frame :global(.studio .header-actions .desktop-index span) {font: 12px/1 var(--obs-mono);color: var(--lens)}
+.frame :global(.studio.observatory-workspace .header-actions .quick-share) {
+  color:var(--atlas-ink);border-color:var(--atlas-line);
+}
+.frame :global(.studio.observatory-workspace :is(.header-actions,.canvas-toolbar,.atlas-banner,.tool-main) button:hover:not(:disabled)),
+.frame :global(.studio .workspace-tools > summary:hover),
+.frame .tools:hover {
+  color: var(--atlas-ink); background-color: var(--atlas-raised);
+}
+.frame .tools {
+  top: 11px;
+  right: clamp(14px, 2vw, 36px);
+  border-radius: 50%;
+  z-index: 23;
+  color:var(--atlas-muted);
+}
+.frame .tools:focus-visible {outline:2px solid var(--atlas-focus)}
+.frame :global(.studio.observatory-workspace .atlas-banner) {
+  position: absolute;
+  z-index: 24;
+  right: var(--gutter);
+  top: calc(60px + env(safe-area-inset-top));
+  display: none;
+  width:min(364px,calc(100% - var(--gutter) * 2));
+  max-height: calc(100dvh - 94px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--atlas-line);
+  box-shadow: 0 18px 60px #0009;
+  background: var(--atlas-panel);
+  border-radius: 15px;
+  padding: 8px;
+  animation: rise .2s var(--obs-ease);
+}
+.frame[data-tools=true] :global(.studio.observatory-workspace:not(.is-immersive) .atlas-banner) { display:block; }
+.frame :global(.studio.observatory-workspace .atlas-banner > div) {display:grid;grid-template-columns:100%;gap:2px}
+.frame :global(.studio.observatory-workspace .atlas-banner > div:first-child) {border-bottom:1px solid var(--atlas-line);padding:12px 14px 16px;margin-bottom:6px}
+.frame :global(.studio .atlas-banner strong) {color: var(--atlas-ink);font:600 20px/1.4 var(--obs-ui);overflow-wrap:anywhere}
+.frame :global(.studio .atlas-banner span),
+.frame :global(.studio.observatory-workspace .course-topic),
+.frame :global(.studio.observatory-workspace .course-topic small) {display:block;border:0;padding:0;font:400 13px/1.7 var(--obs-ui);color:var(--atlas-muted);overflow-wrap:anywhere}
+.frame :global(.studio.observatory-workspace .course-topic) {margin-top:8px;color:var(--atlas-ink)}
+.frame :global(.studio.observatory-workspace .atlas-banner button) {justify-content:flex-start;gap:14px;color:var(--atlas-ink)}
+.frame :global(.studio.observatory-workspace .atlas-banner button svg) {color:var(--atlas-muted)}
+.frame :global(.studio.observatory-workspace .atlas-banner :is(.menu-share,.menu-index)) {display:none}
+
+.frame :global(.studio.observatory-workspace .lens-bar) {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding-inline:0;
+  gap: 0;
+  background:var(--atlas-chrome);
+  flex-shrink:0;
 }
 .frame :global(.studio.observatory-workspace .lens-tab) {
-  min-height: 57px;
-  padding: 7px 8px;
-  gap: 12px;
-}
-.frame :global(.studio.observatory-workspace .lens-tab strong) {
-  font-size: 17px;
-}
-.frame :global(.studio.observatory-workspace .lens-tab small) {
-  font-size: 12px;
-  letter-spacing: .09em;
-}
-.frame :global(.studio.observatory-workspace .lens-tab.active) {
-  background: linear-gradient(103deg,color-mix(in srgb, var(--tab-color) 15%, #101b25),#101923) !important;
-}
-.frame :global(.studio .canvas-toolbar) {
-  min-height: 48px;
-  padding-block: 2px;
-}
-.frame :global(.studio .spectrum-tools) {
-  padding-block: 6px;
-}
-.frame :global(.studio .sidebar .side-item.chosen) {
-  background: color-mix(in srgb,var(--lens) 9%,var(--atlas-chrome));
-  border-inline-start: 3px solid var(--lens);
-}
-.frame :global(.studio.observatory-workspace .graph-host .react-flow) {
-  z-index: 2 !important;
-}
-.frame :global(.studio.observatory-workspace .graph-host .graph-label) {
-  padding: 2px 4px;
-  background: radial-gradient(ellipse, #0c171eb8, #0b151c58 67%,transparent);
-  text-shadow: 0 1px 3px #02070a,0 0 7px #050e15;
-}
-.frame :global(.studio .graph-host .selected.knowledge-node .graph-label) {
-  background: #132631eb;
-  box-shadow: inset 0 -1px #e7c187, 0 3px 9px #040b104d;
-  border-radius: 2px;
-}
-.frame :global(.studio .graph-host .graph-label strong) {
-  color: #f7f6ed;
-}
-.frame :global(.studio .graph-host .selected.knowledge-node .graph-label strong) {
-  color: #ffe2af;
-}
-.frame :global(.studio .graph-host .graph-label .node-kind) {
-  color: #addde6;
-}
-.frame :global(.graph-host .react-flow__edge-path) {
-  opacity: .76;
-}
-.frame :global(.graph-host [data-main=true] .react-flow__edge-path) {
-  opacity: 1;
-  stroke-width: 1.45px !important;
-}
-.frame :global(.graph-host[data-overview=true] .react-flow__edge-path) {
-  vector-effect: none;
-  stroke-width: calc(.95px * var(--label-scale,1)) !important;
-}
-.frame :global(.graph-host[data-overview=true] [data-main=true] .react-flow__edge-path) {
-  stroke-width: calc(1.38px * var(--label-scale,1)) !important;
-}
-.frame :global(.graph-host .routing-mirror .mirror-shape) {
-  filter: drop-shadow(0 0 2px #d7eaf8);
-}
-.frame :global(.studio .graph-host .overview-note) {
-  background: #16232be0;
+  min-height: 58px;
+  display:flex;
+  padding: 0 var(--gutter);
+  align-items:center;
+  justify-content:flex-start;
+  gap: 10px;
+  border-radius:0;
+  overflow:hidden;
+  border-right:1px solid var(--atlas-line);
+  white-space: nowrap;
   color: var(--atlas-muted);
 }
+.frame :global(.studio .lens-tab:last-child) {border-right:0}
+.frame :global(.studio .lens-tab strong) {font-size:16px;letter-spacing:.01em;color:inherit}
+.frame :global(.studio .lens-tab small) {font:11px/1 var(--obs-mono);letter-spacing:.09em;color:inherit}
+.frame :global(.studio .lens-tab svg) {flex:none;color:var(--tab-color);transition:transform .4s var(--obs-ease)}
+.frame :global(.studio .lens-tab:hover svg) {transform:rotate(20deg)}
+.frame :global(.studio.observatory-workspace .lens-tab.active) {
+  background: linear-gradient(108deg,color-mix(in srgb,var(--tab-color) 14%,transparent),transparent 94%) !important;
+  color:var(--tab-color);
+}
+.frame :global(.studio.observatory-workspace .lens-tab:hover) {color:var(--tab-color)}
+.frame :global(.studio .lens-tab.active strong) {font-weight:600}
+.frame :global(.studio .lens-tab .lens-question) {margin-left:auto;font-size:12px;letter-spacing:0}
+.frame :global(.studio .lens-tab:focus-visible) {outline-offset:-3px}
+.frame :global(.studio.observatory-workspace .canvas-toolbar) {
+  min-height: 52px;
+  padding:4px var(--gutter);
+  border-bottom-color: var(--atlas-line);
+}
+.frame :global(.studio .canvas-toolbar .muted) {margin-left:12px;font-variant-numeric:tabular-nums}
+.frame :global(.studio.observatory-workspace .canvas-toolbar button.active-toggle),
+.frame :global(.studio.observatory-workspace .canvas-toolbar button[aria-expanded=true]),
+.frame :global(.studio.observatory-workspace .tool-main button.tool-active) {
+  background: color-mix(in srgb, var(--lens) 13%, transparent);
+  color: var(--lens);
+}
+.frame :global(.studio.observatory-workspace .sidebar) {padding:16px;gap:8px;background:var(--atlas-panel)}
+.frame :global(.studio .sidebar .side-item.chosen) {color:var(--lens);background:color-mix(in srgb,var(--lens) 11%,transparent)}
+.frame :global(.studio .sidebar :is(button,input,select)) {flex-shrink:0}
+.frame :global(.studio .sidebar .search) {width:100%;padding-left:0;align-self:stretch}
+.frame :global(.studio .sidebar .search-results) {border-color:var(--atlas-line)}
+.frame :global(.studio .filter-status) {background:var(--atlas-raised);color:var(--atlas-ink);border-color:var(--atlas-line)}
+.frame :global(.studio .filter-status span) {color:var(--atlas-muted)}
+.frame :global(.studio .sidebar .search input:focus) {border-color:var(--lens)}
+.frame :global(.studio .exploration-trail summary) {cursor:pointer;line-height:44px}
+
+.frame :global(.studio.observatory-workspace .spectrum-tools) {
+  background:var(--atlas-chrome);
+  padding:7px var(--gutter) calc(7px + env(safe-area-inset-bottom));
+}
+.frame :global(.studio.observatory-workspace .tool-main) {gap:6px}
+.frame :global(.studio.observatory-workspace.is-immersive .tool-main > .workbench-action) {display:none}
+.frame :global(.studio.observatory-workspace .workspace-tools summary) {border-color:var(--atlas-line);color:var(--atlas-ink)}
+.frame :global(.studio .workspace-tools summary::-webkit-details-marker) {display:none}
+.frame :global(.studio .workspace-tools[open] summary) {background:var(--atlas-raised)}
+.frame :global(.studio .workspace-tool-menu) {
+  background:var(--atlas-panel);
+  border-radius:14px;
+  box-shadow:0 15px 56px #0009;
+  animation:rise .18s var(--obs-ease);
+}
+.frame :global(.studio.observatory-workspace .tool-main .current-selection) {margin-inline:auto;min-width:0;max-width:min(40%, 480px)}
+.frame :global(.studio.observatory-workspace .tool-main .current-selection span) {font-size:13px}
+.frame :global(.studio .tool-main .current-selection) {overflow:hidden}
+.frame :global(.studio .current-selection strong) {font-weight:500;overflow:hidden;text-overflow:ellipsis;color:var(--atlas-ink)}
+.frame :global(.studio .current-selection svg) {flex:none;color:var(--lens)}
+@keyframes rise { from { opacity:.5; transform: translateY(5px) } }
+
+/* Graph layers share a viewport. Keep the glass and the hit targets registered. */
+.frame :global(.studio.observatory-workspace .graph-host) {background:var(--atlas-canvas)}
+.frame :global(.studio.observatory-workspace .graph-host::after) {
+  content:"";
+  inset:-5%;
+  z-index:0;
+  background:url('/visual/veil.webp') center / cover;
+  opacity:.81;
+  animation: breathe 36s ease-in-out infinite alternate;
+}
+.frame :global(.studio .graph-host .sky-depth) {
+  display:block;
+  background:url('/visual/stars.webp') center / cover;
+  z-index:1;
+  opacity:.8;
+}
+.frame :global(.studio .graph-host .prism-surface) {z-index:2}
+.frame :global(.studio.observatory-workspace .graph-host .react-flow) {z-index:3!important}
+.frame :global(.studio .graph-host .label-leaders) {z-index:4}
+.frame :global(.studio .graph-host .planetary-plane) {opacity:.48}
+@keyframes breathe {
+  from {transform:translate3d(-1%,0,0)}
+  to {transform:translate3d(2%,1%,0) scale(1.06) rotate(2deg)}
+}
+.frame :global(.studio.observatory-workspace .graph-host[data-sky-paused=true]::after) {animation-play-state:paused}
+.frame :global(.studio.observatory-workspace .graph-host .cursor-bloom) {z-index:5;transition:opacity .16s}
+.frame :global(.studio .graph-host .cursor-dust::before) {
+  content:"";
+  position:absolute;inset:-210px;
+  background:radial-gradient(circle,color-mix(in srgb,var(--lens) 20%,transparent),transparent 70%);
+}
+.frame :global(.studio .graph-host .cursor-bloom::after) {
+  width:12px;height:12px;top:-6px;left:-6px;
+  box-sizing:border-box;
+  border:1px solid #fafaffbd;
+  background: radial-gradient(circle,#fff 1px,transparent 2px);
+  box-shadow:0 0 6px #0009;
+}
+.frame :global(.studio.observatory-workspace .graph-host.pointer-in-sky .react-flow__pane .react-flow__node) {cursor:grab}
+.frame :global(.studio.observatory-workspace .graph-host .graph-label) {
+  padding:2px 5px;
+  text-shadow:0 1px 4px #020310,0 0 9px #020310;
+  background:radial-gradient(ellipse,#080914af,transparent);
+}
+.frame :global(.studio .graph-host .graph-label strong) {color:#f6f6fc}
+.frame :global(.studio.observatory-workspace .graph-host .react-flow__node[data-label-priority=true] .graph-label) {
+  color:#fff;
+  background: #0e1126ed;
+  box-shadow:0 2px 12px #0003;
+  border:1px solid color-mix(in srgb, var(--lens) 46%, transparent);
+  border-radius:7px;
+  padding:4px 8px;
+}
+.frame :global(.studio.observatory-workspace .graph-host .selected.knowledge-node .graph-label strong) {color:var(--atlas-source-gold)}
+.frame :global(.studio.observatory-workspace .graph-host[data-overview=true] .selected .node-kind) {display:none}
+.frame :global(.studio .graph-host .routing-mirror .mirror-shape) {pointer-events:all}
+.frame :global(.studio .graph-host[data-overview=true] .routing-mirror .mirror-shape) {scale:clamp(1,calc(var(--label-scale,1)*.2),3)}
+.frame :global(.studio .graph-host[data-overview=true] .routing-mirror.selected .mirror-shape) {scale:clamp(1,calc(var(--label-scale,1)*.28),4)}
+.frame :global(.studio .graph-host .react-flow__edge-path) {opacity:.85}
+.frame :global(.studio .graph-host[data-overview=true] .react-flow__edge-path) {vector-effect:none;stroke-width:calc(1px * var(--label-scale,1))!important}
+.frame :global(.studio .graph-host[data-overview=true] [data-main=true] .react-flow__edge-path) {opacity:1;stroke-width:calc(1.5px * var(--label-scale,1))!important}
+.frame :global(.studio .graph-host[data-overview=true] [data-frontier=true] .react-flow__edge-path) {opacity:.39;stroke-width:calc(.8px * var(--label-scale,1))!important}
+.frame :global(.studio .graph-host .overview-note) {
+  background:#080914b8;
+  border-radius:8px;
+  color:var(--atlas-muted);
+  right: 16px;
+  left:auto;
+  bottom:16px;
+  font-size:12px;
+  padding:6px 10px;
+}
+.frame :global(.studio .graph-host .orbit-control),
+.frame :global(.studio .graph-host .react-flow__controls) {
+  background:#0c0e20d9;
+  border-radius:12px;
+  border:1px solid var(--atlas-line);
+  overflow:hidden;
+  box-shadow:0 5px 20px #0001;
+}
+.frame :global(.studio .graph-host .react-flow__controls) {margin:16px;}
+.frame :global(.studio .graph-host .react-flow__controls-button) {
+  border:none;
+  border-radius:0;
+  background:transparent!important;
+}
+.frame :global(.studio .graph-host .react-flow__controls-button:hover) {background:var(--atlas-raised)!important}
+.frame :global(.studio .graph-host .orbit-control) {top:16px;right:16px;padding-inline:14px 0;gap:8px}
+.frame :global(.studio .graph-host .orbit-control button) {border:0;padding:0;display:grid;place-items:center;color:var(--lens)}
+.frame :global(.studio .graph-host .orbit-control button:hover:enabled) {background:var(--atlas-raised)}
+.frame :global(.studio .graph-host .orbit-control button:disabled) {opacity:.48}
+.frame :global(.studio .graph-host .orbit-control input) {width:90px;accent-color:var(--lens)}
+.frame :global(.studio .graph-host .orbit-control output) {font:12px/1 var(--obs-mono)}
+.frame :global(.studio .graph-host .orbit-control svg) {color:var(--lens)}
+.frame :global(.studio .graph-host :is(.orbit-control,.react-flow__controls) :focus-visible) {outline-offset:-3px}
+
 .frame[data-still] .trace :global(path),
-.frame[data-still] :global(.studio .gel-sweep) {
-  animation: none !important;
-}
-@media (min-width: 1140px) {
-  .frame .tools { display: none; }
-  .frame :global(.studio.observatory-workspace .topbar) { padding-right: 22px; }
-}
-@media (max-width: 1139px) {
-  .frame[data-tools=false] :global(.studio .header-actions > :is(.icon-button,.role-button:nth-last-child(-n + 4))) {
-    display: none;
-  }
-  .frame[data-tools=true] :global(.studio .header-actions) {
-    flex-wrap: wrap;
-    justify-content: flex-end;
-  }
-  .frame[data-tools=true] :global(.studio .topbar) { height: auto; }
-  .frame :global(.studio.observatory-workspace .course-banner > div:first-child) { gap: 4px 10px; }
-  .frame :global(.studio.observatory-workspace .lens-question) { display: none; }
-  .frame :global(.studio.observatory-workspace .course-banner h1) { order: -1; }
-}
-@media (max-width: 960px) {
-  .frame :global(.studio .course-banner .course-topic) { display: none; }
-}
-@media (max-width: 767px) {
-  .tools { right: 4px; }
-  .frame :global(.studio.observatory-workspace .topbar:has([data-study-entry])) {
-    padding: 0 56px 0 10px;
-    height: auto;
-    min-height: 52px;
-    gap: 0;
-  }
-  .frame[data-tools=false] :global(.studio .header-actions > button),
-  .frame :global(.studio .brand small) { display: none; }
-  .frame :global(.studio.observatory-workspace .course-banner) {
-    flex-wrap: wrap;
-    min-height: 38px;
-    padding: 6px 12px;
-    gap: 6px;
-  }
-  .frame :global(.studio.observatory-workspace .course-banner > div:first-child) {
-    width: 100%;
-    justify-content: space-between;
-  }
-  .frame :global(.studio.observatory-workspace .course-banner h1) { font-size: 17px; }
-  .frame :global(.studio .course-banner > div:first-child > span) { font-size: 12px; }
-  .frame[data-tools=true] :global(.studio .course-banner > div:last-child) { display: flex; }
-  .frame :global(.studio.observatory-workspace .lens-tab) {
-    min-height: 46px;
-    padding: 4px 0;
-    gap: 0;
-  }
-  .frame :global(.studio.observatory-workspace .lens-tab strong) { font-size: 14px; }
-  .frame :global(.studio.observatory-workspace .lens-tab small) { font-size: 10px; }
-  .frame :global(.studio .spectrum-tools) { padding-block: 4px; }
-}
-@media (max-width: 500px) {
-  .frame :global(.studio.observatory-workspace .topbar .header-actions > div:has([data-study-entry])) {
-    flex: 1 0 142px;
-  }
-  .frame[data-tools=true] :global(.studio.observatory-workspace .topbar .header-actions > button) {
-    flex: 1 0 auto;
-  }
-}
-@media (max-height: 650px) {
-  .frame :global(.studio .course-banner .course-topic), .frame :global(.studio .lens-tab small) { display: none; }
-  .frame :global(.studio.observatory-workspace .lens-tab) { min-height: 44px; padding-block: 2px; }
+.frame[data-still] :global(.studio .gel-sweep),
+.frame[data-still] :global(.studio.observatory-workspace .graph-host::after) {animation:none!important}
+@media (prefers-reduced-motion:reduce), (update:slow), (pointer:coarse) {
+  .frame :global(.studio.observatory-workspace .graph-host::after) {display:block;animation:none;inset:0}
 }
 
-/* Folded relations still end at selectable mirrors. Let the open paths lead. */
-.frame :global(.graph-host[data-overview=true] [data-frontier=true] .react-flow__edge-path) {
-  opacity: .38;
-  stroke-width: calc(.74px * var(--label-scale,1)) !important;
+/* Reading stays on a still, opaque plane. */
+.frame :global(.studio.observatory-workspace.has-detail .workspace) {--reader:clamp(336px,33vw,490px)}
+.frame :global(.studio.observatory-workspace .detail-panel) {color-scheme:dark;background:var(--atlas-panel)}
+.frame :global(.studio .reading-navigation button) {border:0;font-size:14px}
+.frame :global(.studio.observatory-workspace .detail-panel :is(input,textarea,select,.context-note,.relation-card:hover,button:hover)) {background-color:var(--atlas-raised);color:var(--atlas-ink)}
+.frame :global(.studio.observatory-workspace .detail-panel .reading-expand) {background:var(--lens);color:var(--atlas-canvas);font-weight:550}
+.frame :global(.studio .detail-panel :is(.reading-summary h2,.detail-scroll > h2)) {
+  color:var(--atlas-ink);
+  margin-block:10px 16px;
+  font:550 clamp(24px,2vw,31px)/1.4 var(--obs-ui);
 }
-.frame :global(.studio .graph-host[data-overview=true] .routing-mirror .mirror-shape) {
-  scale: clamp(1,calc(var(--label-scale,1) * .16),2.5);
+.frame :global(.studio .detail-panel .reading-summary p) {font:400 15px/1.65 var(--obs-ui);color:var(--atlas-muted)}
+.frame :global(.studio .reading-navigation) {padding:4px 12px}
+.frame :global(.studio .detail-panel .detail-tabs) {gap:4px;height:50px}
+.frame :global(.studio .detail-panel .detail-tabs button) {border:0;border-radius:0;font-size:14px}
+.frame :global(.studio .detail-panel .detail-tabs button.active) {box-shadow:inset 0 -2px var(--lens);color:var(--lens)}
+.frame :global(.studio .detail-panel .detail-scroll) {padding:clamp(14px,1.6vw,24px)}
+.frame :global(.studio .detail-panel .detail-scroll > .optical-read) {font-size:13px;border:0;color:var(--lens);padding:0 10px;margin-bottom:10px}
+.frame :global(.studio .detail-scroll .detail-kicker) {color:var(--atlas-muted);align-items:center}
+.frame :global(.studio .detail-panel .status) {border:0;padding:0;font-size:13px}
+.frame :global(.studio .detail-panel .reading-sections) {gap:0;padding:2px;background:var(--atlas-canvas);border-radius:12px;margin:18px 0}
+.frame :global(.studio .detail-panel .reading-sections button) {border:0;color:var(--atlas-muted)}
+.frame :global(.studio .detail-panel .reading-sections button:hover) {color:var(--lens)}
+.frame :global(.studio .detail-scroll .relation-card) {padding:16px 8px}
+.frame :global(.studio .detail-panel :is(.feedback-card,.relation-card) p) {color:var(--atlas-muted);line-height:1.7}
+.frame :global(.studio .detail-panel .text-button) {padding:4px 8px;color:var(--lens)}
+.frame :global(.studio .detail-panel .relation-card .relation-label) {color:var(--lens)}
+.frame :global(.studio .detail-panel .relation-card strong) {line-height:1.6}
+.frame :global(.studio .node-list) {padding:var(--gutter);background:var(--atlas-canvas);gap:14px}
+.frame :global(.studio .node-list > button) {background:var(--atlas-panel);border-radius:14px;transition:transform .2s var(--obs-ease),background .2s}
+.frame :global(.studio .node-list > button:hover) {background:var(--atlas-raised);transform:translateY(-2px)}
+.frame :global(.studio .node-list > button p) {font:400 15px/1.75 var(--obs-ui)}
+.frame :global(.studio .node-list > button h3 svg),.frame :global(.studio .node-list button .node-kind) {color:var(--lens)}
+.frame :global(.studio :is(.modal,.usage-guide-card,#library)) {
+  --reader-line:var(--atlas-line);
+  --reader-muted:var(--atlas-muted);
+  background:var(--atlas-panel);
+  border:1px solid var(--atlas-line);
+  color:var(--atlas-ink);
+  box-shadow:0 22px 66px #0008;
+  border-radius:20px;
+  animation:rise .2s var(--obs-ease);
 }
-.frame :global(.studio .graph-host[data-overview=true] .routing-mirror.selected .mirror-shape) {
-  scale: clamp(1,calc(var(--label-scale,1) * .28),4);
+.frame :global(.studio .modal-backdrop),
+.frame :global(.studio .usage-guide::backdrop),
+.frame :global(.studio .library-modal::backdrop),
+.frame :global(.studio #library::backdrop) {background:#050613ae;backdrop-filter:blur(5px)}
+.frame :global(.studio .modal-backdrop) {z-index:55}
+.frame :global(.studio dialog.library-modal) {position:fixed;inset:0;margin:auto;max-width:calc(100vw - 24px);overscroll-behavior:contain}
+.frame :global(.studio .library-actions .primary-button) {margin:0}
+.frame :global(.studio .modal label) {font:400 14px/1.6 var(--obs-ui);color:var(--atlas-muted)}
+.frame :global(.studio .modal label :is(input,select,textarea)) {font:400 16px/1.6 var(--obs-ui)}
+.frame :global(.studio .modal label input[type=checkbox]) {margin-top:0;accent-color:var(--lens)}
+.frame :global(.studio .modal h2),
+.frame :global(.studio .usage-guide-card h2),
+.frame :global(.studio #library #dialog-title) {font:550 clamp(22px,2vw,32px)/1.45 var(--obs-ui)}
+.frame :global(.studio .modal .eyebrow),
+.frame :global(.studio .usage-progress),
+.frame :global(.studio #library :is(h3,.record-meta,.source-link,.locate-record)) {color:var(--lens)}
+.frame :global(.studio #library :is(.body-copy,.record-lead)) {font:400 16px/1.85 var(--obs-ui);color:var(--atlas-ink)}
+.frame :global(.studio #library .dialog-head) {background:var(--atlas-panel);border-color:var(--atlas-line)}
+.frame :global(.studio #library :is(.library-row,.rel-row,.locate-record):hover) {background:var(--atlas-raised)}
+.frame :global(.studio #library #query),
+.frame :global(.studio .modal :is(input,textarea,select)),
+.frame :global(.studio .modal .atlas-card) {
+  border:1px solid var(--atlas-line);
+  border-radius:10px;
+  color:var(--atlas-ink);
+  background:var(--atlas-canvas);
+  overflow-wrap:anywhere;
 }
-.frame[data-still] :global(.studio .graph-host::after) {
-  opacity: .78;
-  transform: rotate(-2deg) scale(1.06);
+.frame :global(.studio .library-actions button) {font-size:14px;padding-inline:12px}
+.frame :global(.studio .modal .atlas-card) {min-width:0;padding:18px 20px}
+.frame :global(.studio .modal .atlas-grid) {gap:12px;max-height:none;overflow:visible}
+.frame :global(.studio .modal .atlas-card :is(p,span)),
+.frame :global(.studio .modal .small) {font:400 14px/1.7 var(--obs-ui);color:var(--atlas-muted)}
+.frame :global(.studio .modal .atlas-card strong) {font:550 18px/1.45 var(--obs-ui);color:var(--atlas-ink)}
+.frame :global(.studio .modal .atlas-card .atlas-card-top) {font-size:13px;color:var(--lens)}
+.frame :global(.studio .modal .atlas-card.current),
+.frame :global(.studio .modal .atlas-card:hover),
+.frame :global(.studio .library-actions .active-toggle) {background:var(--atlas-raised);border-color:var(--lens);color:var(--lens)}
+.frame :global(.studio .modal .primary-button),
+.frame :global(.studio .usage-guide-card nav button[aria-current=true]),
+.frame :global(.studio .usage-guide-card footer button:last-child) {color:var(--atlas-canvas);background:var(--lens);border:0}
+.frame :global(.studio .usage-guide) {border:0;border-radius:20px;background:transparent}
+.frame :global(.studio .usage-guide-card :is(header,aside)) {color:var(--lens);border-color:var(--atlas-line)}
+.frame :global(.studio .usage-guide-card p) {color:var(--atlas-muted)}
+
+@media (max-width:1200px) {
+  .frame :global(.studio .topbar .map-owner),
+  .frame :global(.studio .lens-tab .lens-question) {display:none}
+  .frame :global(.studio.observatory-workspace .lens-tab) {justify-content:center}
 }
-@media (prefers-reduced-motion: reduce), (update: slow) {
-  .frame :global(.studio .graph-host::after) {
-    opacity: .78;
-    transform: rotate(-2deg) scale(1.06);
-  }
+@media (max-width:1100px) {
+  .frame :global(.studio.observatory-workspace .header-actions :is([data-study-entry=lab],[data-study-entry=research])) {display:none}
+  .frame :global(.studio.observatory-workspace .header-actions[data-shortcut] [data-study-entry=search]::after) {content:none}
+  .frame :global(.studio.observatory-workspace .header-actions button) {padding-inline:8px}
+  .frame :global(.studio.observatory-workspace .canvas-toolbar button) {padding-inline:9px}
+  .frame :global(.studio.has-detail .canvas-toolbar button[aria-pressed]:not(.mode-toggle) svg) {display:none}
+  .frame :global(.studio.has-detail .canvas-toolbar) {padding-inline:8px;gap:0}
 }
-@media (pointer: coarse) {
-  /* No moving nebula layers on touch devices. Retain a static amber dust band. */
-  .frame :global(.studio.observatory-workspace .graph-host::after) {
-    display: block;
-    inset: 0;
-    opacity: .72;
-    animation: none;
-    transform: none;
-  }
+@media (max-width:767px) {
+  .frame :global(.studio.observatory-workspace .topbar:has(.brand)) {height:56px;gap:6px;flex-wrap:nowrap;padding:0 52px 0 12px}
+  .frame :global(.studio.observatory-workspace .topbar .brand) {gap:6px;flex-shrink:1}
+  .frame :global(.studio .topbar .brand svg) {width:26px}
+  .frame :global(.studio .topbar .brand h1) {font-size:17px;max-width:36vw}
+  .frame .tools {right:6px;top:calc(6px + env(safe-area-inset-top))}
+  .frame :global(.studio.observatory-workspace .atlas-banner) {top:calc(52px + env(safe-area-inset-top))}
+  .frame :global(.studio.observatory-workspace .topbar .header-actions:has([data-study-entry])) {display:flex;gap:0}
+  .frame :global(.studio.observatory-workspace .topbar .header-actions > div) {gap:0;flex-basis:auto}
+  .frame :global(.studio.observatory-workspace .header-actions > button:not([data-music])) {display:none}
+  .frame :global(.studio.observatory-workspace .header-actions button) {font-size:14px;padding-inline:6px;gap:6px}
+  .frame :global(.studio.observatory-workspace .atlas-banner button:is(.menu-share,.menu-index)) {display:inline-flex}
+  .frame :global(.studio.observatory-workspace .lens-tab) {padding:0 4px;min-height:48px;gap:7px}
+  .frame :global(.studio .lens-tab strong) {font-size:14px}
+  .frame :global(.studio .lens-tab small) {display:none}
+  .frame :global(.studio .lens-tab svg) {width:16px}
+  .frame :global(.studio.observatory-workspace .canvas-toolbar) {min-height:48px;padding:2px 10px;gap:0;flex-wrap:nowrap}
+  .frame :global(.studio.observatory-workspace .canvas-toolbar > div) {gap:0}
+  .frame :global(.studio.observatory-workspace .canvas-toolbar button) {gap:5px;padding-inline:8px;font-size:13px}
+  .frame :global(.studio.observatory-workspace .canvas-toolbar button[aria-pressed]:not(.mode-toggle) svg) {display:none}
+  .frame :global(.studio.observatory-workspace.is-immersive .canvas-toolbar > div:first-child) {justify-content:flex-start}
+  .frame :global(.studio.is-immersive .canvas-toolbar .mode-toggle .mode-label) {display:none}
+  .frame :global(.studio.is-immersive .canvas-toolbar .mode-toggle .mode-label-compact) {display:inline}
+  .frame :global(.studio .graph-host .orbit-control) {top:10px;right:10px;gap:5px;padding-left:12px}
+  .frame :global(.studio .graph-host .orbit-control > svg) {display:none}
+  .frame :global(.studio .graph-host .orbit-control input) {width:74px}
+  .frame :global(.studio .graph-host .react-flow__controls) {margin:10px}
+  .frame :global(.studio .graph-host .overview-note) {right:10px;bottom:16px}
+  .frame :global(.studio.observatory-workspace .spectrum-tools) {padding:4px 8px calc(4px + env(safe-area-inset-bottom))}
+  .frame :global(.studio.observatory-workspace .tool-main .current-selection) {display:none}
+  .frame :global(.studio.observatory-workspace .tool-main > button),
+  .frame :global(.studio.observatory-workspace .workspace-tools summary) {gap:5px;margin:0;padding-inline:9px;font-size:14px}
+  .frame :global(.studio.observatory-workspace .tool-main) {gap:3px}
+  .frame :global(.studio .detail-panel .reading-summary h2) {font-size:20px;margin:2px 0 6px}
+  .frame :global(.studio .detail-panel .reading-summary) {padding-inline:16px}
+  .frame :global(.studio .detail-panel .reading-summary .reading-navigation) {margin-block:6px}
+  .frame :global(.studio .detail-panel .reading-summary .reading-navigation button) {font-size:13px}
+  .frame :global(.studio #library) {width:100%;max-height:100dvh;border-radius:0}
+  .frame :global(.studio .modal) {padding:24px 16px;width:calc(100vw - 24px)}
+  .frame :global(.studio .library-actions button) {padding-inline:8px;font-size:13px}
+  .frame :global(.studio .usage-guide-card) {padding:18px}
 }
-.frame :global(.studio .graph-host[data-overview=true] .selected .node-kind) {
-  display: none;
+@media (max-width:500px) {
+  .frame :global(.studio.observatory-workspace .header-actions [data-study-entry=search] span) {display:none}
+  .frame :global(.studio.observatory-workspace .tool-main > button svg) {display:none}
+  .frame :global(.studio.observatory-workspace .tool-main > button) {padding-inline:8px}
+  .frame :global(.studio.observatory-workspace .canvas-toolbar .mode-label-compact) {display:none}
+  .frame :global(.studio.observatory-workspace .canvas-toolbar .add-button) {padding-inline:4px}
+  .frame :global(.studio.observatory-workspace .canvas-toolbar .add-button svg) {display:none}
+  .frame :global(.studio .graph-host .overview-note span) {display:none}
 }
-.frame :global(.studio .graph-host .routing-mirror .mirror-shape) {
-  pointer-events: all;
+@media (max-width:359px) {
+  .frame :global(.studio.observatory-workspace .topbar:has(.brand)) {padding-left:8px}
+  .frame :global(.studio.observatory-workspace .topbar .brand h1) {font-size:16px}
+  .frame :global(.studio.observatory-workspace .workspace-tools summary svg) {display:none}
+  .frame :global(.studio.observatory-workspace .canvas-toolbar) {padding-inline:5px}
+  .frame :global(.studio.observatory-workspace .canvas-toolbar button) {padding-inline:4px}
+  .frame :global(.studio.observatory-workspace .tool-main > button) {font-size:13px;padding-inline:6px}
+}
+@media (max-height:560px) {
+  .frame :global(.studio .graph-host .react-flow__controls) {flex-direction:row}
+  .frame :global(.studio .graph-host .overview-note) {display:none}
+  .frame :global(.studio.observatory-workspace .lens-tab) {min-height:44px}
+}
+.frame .returnOrbit {
+  display:inline-flex;
+  flex-shrink:0;
+  align-items:center;
+  min-height:44px;
+  font-size:14px;
+  gap:5px;
+  color:var(--lens);
+  text-decoration:none;
+}
+.frame .returnOrbit:hover {color:var(--atlas-ink)}
+@media(max-width:520px){
+  .frame :global(.studio.observatory-workspace .brand:has(+ a) h1) {display:none}
 }

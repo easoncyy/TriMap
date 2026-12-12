@@ -132,7 +132,12 @@ void main(){
   float pulse=.24+.76*exp(-3.*abs(middle.x-.47*sin(phase*.84)));
   vec3 spectral=mix(tint*vec3(.80,1.12,1.28),vec3(1.55,.69,.24),attention*.70);
   col+=spectral*(vein*1.65+bloom*.34)*pulse*(.55+attention)*smoothstep(.04,.55,depth);
-  col+=tint*depth*.07*(.5+.5*incidence);
+  // A cool edge on the shaded face and a copper split on the lit face
+  // keep the optical thickness legible when a prism is only a few pixels wide.
+  float split=smoothstep(.15,.86,window*.8+incidence*.52);
+  col+=mix(tint,vec3(1.,.54,.32),split)*(.55*edge+.22*depth+.1*incidence);
+  col+=exp(-27.*rim)*vec3(.62,.79,1.);
+  col+=tint*.18*attention;
   col+=vec3(1.,.81,.55)*attention*(.26*glint+.13*incidence);
   vec3 dust=texture2D(stars,screen).rgb;
   float density=smoothstep(.045,.30,dot(dust,vec3(.24,.65,.11)));
@@ -140,15 +145,15 @@ void main(){
   float veil=density*(.13+.23*filament);
   vec3 glass=mix(1.-exp(-1.67*col),dust*1.32,veil);
   float coverage=smoothstep(.003,.13,b-a);
-  gl_FragColor=vec4(glass,(.87-.17*density-.16*edge+.06*attention)*coverage*reveal);
+  gl_FragColor=vec4(glass,(.94-.14*density-.06*edge+.06*attention)*coverage*reveal);
 }
 `;
 
 export function createPrismSurface(canvas, invalidate) {
   const sky=document.createElement('canvas');
   let hasSky=false,disposed=false;
-  const images=['sky','nebula-far','nebula-near'].map(name=>{
-    const image=new Image();image.src='/optical/'+name+'.webp';return image;
+  const images=['veil','stars'].map(name=>{
+    const image=new Image();image.src='/visual/'+name+'.webp';return image;
   });
   const gl = canvas.getContext('webgl', {
     alpha: true,
@@ -294,7 +299,7 @@ export function createPrismSurface(canvas, invalidate) {
   }).catch(()=>{});
   canvas.addEventListener('webglcontextlost',onLost);
   canvas.addEventListener('webglcontextrestored',onRestored);
-  const pigments={domain:[.36,.80,1.],ecology:[.38,.96,.66],cognition:[1.,.60,.36]};
+  const pigments={domain:[.43,.58,1.],ecology:[.33,.94,.85],cognition:[1.,.59,.42]};
   const host=canvas.parentElement;
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   let scene=null,hovered=null,frame=0,lastFrame=0,phase=0;

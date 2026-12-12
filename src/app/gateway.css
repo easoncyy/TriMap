@@ -68,6 +68,7 @@
 }
 
 .gateway-edition {
+  margin: 0 clamp(8px, 2vw, 24px) 0 auto;
   color: #b6c3c9;
   font-size: 12px;
   letter-spacing: .12em;
@@ -294,11 +295,14 @@
   .gateway-footer { margin-top: 0; }
 }
 
-@media (max-width: 480px) {
-  .galaxy-gateway { padding: 0 18px; }
-  .gateway-header { height: 64px; }
-  .gateway-brand { font-size: 14px; }
+@media (max-width: 640px) {
   .gateway-brand i { display: none; }
+}
+
+@media (max-width: 480px) {
+  .galaxy-gateway { padding: 0 clamp(8px, 50vw - 150px, 18px); }
+  .gateway-header { height: 64px; }
+  .gateway-brand { font-size: 14px; letter-spacing: .05em; gap: 6px; }
   .gateway-edition { font-size: 10px; }
   .gateway-intro { padding-top: 30px; }
   .gateway-kicker { font-size: 8px; letter-spacing: .2em; }

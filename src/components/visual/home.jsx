@@ -1,3 +1,4 @@
+import { Soundtrack } from './Soundtrack';
 import { createRoot } from 'react-dom/client';
 import ObservatoryHome from './ObservatoryHome';
 import experiments from 'preview-experiments';
@@ -14,4 +15,4 @@ async function loadCounts(signal) {
   }
   return countPublished(graph);
 }
-root.render(<ObservatoryHome loadCounts={loadCounts} />);
+root.render(<Soundtrack><ObservatoryHome loadCounts={loadCounts} /></Soundtrack>);

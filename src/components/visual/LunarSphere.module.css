@@ -1,0 +1,41 @@
+.sphere {
+  position: absolute;
+  inset: 0;
+  pointer-events: auto;
+  touch-action: pan-y pinch-zoom;
+  border-radius: 50%;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
+  outline-offset: 8px;
+  box-shadow:
+    -7px -4px 48px #a1afff2b,
+    -4px -2px 13px #d1dfff22;
+}
+.sphere:focus-visible {
+  outline: 2px solid var(--atlas-focus, #d9e3ff);
+}
+.sphere:active {
+  cursor: grabbing;
+}
+.sphere canvas {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+}
+.sphere[data-poster],
+.sphere[data-lunar='hero']:not([data-ready]) {
+  background: url('/visual/luna.webp') center/contain no-repeat;
+}
+.sphere:empty:not([data-poster]) {
+  box-shadow: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .sphere:not(:active) {
+    cursor: ew-resize;
+  }
+}

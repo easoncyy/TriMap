@@ -10,7 +10,8 @@ if (process.env.TRIMAP_STUDY_BROWSER === '1')
     const { chromium } = await import(pathToFileURL(modulePath).href);
     const browser = await chromium.launch({ executablePath: process.env.STUDY_BROWSER || undefined });
     const base = process.env.TRIMAP_STUDY_ORIGIN || 'http://127.0.0.1:3215';
-    const origin = base + '/map/?atlas=g65';
+    const orbit = base + '/map/?atlas=g65';
+    const origin = orbit + '&view=graph';
     const errors: string[] = [];
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
     page.setDefaultTimeout(7000);
@@ -41,6 +42,22 @@ if (process.env.TRIMAP_STUDY_BROWSER === '1')
       await page.waitForFunction((count: number) => document.querySelector('dd')?.textContent === String(count), published.nodes.length);
       await page.evaluate(() => document.fonts.ready);
       await shot('nebula-home');
+      assert.ok(await page.getByRole('button', { name: '已开启减少动态' }).first().isDisabled());
+      await page.getByRole('link', { name: '向下探索三张地图' }).click();
+      await wait('#lenses:focus');
+      await key('Tab');
+      await wait('a[data-lens="domain"]:focus');
+      await key('Tab');
+      await wait('a[data-lens="ecology"][data-active="true"]');
+      const latency = page.getByRole('slider', { name: '推理延迟' });
+      const estimate = page.locator('output[for="inference"]');
+      assert.equal(await estimate.textContent(), '20');
+      await latency.press('End');
+      assert.equal(await estimate.textContent(), '66');
+      await latency.press('Home');
+      assert.equal(await estimate.textContent(), '6');
+      await page.getByRole('link', { name: '返回顶部' }).click();
+      await wait('#top:focus');
       const clusters = page.locator('a[data-lens]');
       assert.deepEqual(await clusters.evaluateAll((els: HTMLAnchorElement[]) => els.map(a => {
         const q = new URL(a.href).searchParams;
@@ -51,23 +68,69 @@ if (process.env.TRIMAP_STUDY_BROWSER === '1')
         els.every(el => el.offsetHeight < parseFloat(getComputedStyle(el).lineHeight) * 1.5 &&
           el.getBoundingClientRect().right <= innerWidth)));
       await shot('nebula-compact');
+      await click('打开导航');
+      await wait('#obs-nav');
+      await key('Escape');
+      assert.ok(await page.locator('#obs-nav').isHidden());
+      assert.ok(await page.getByRole('button', {name: '打开导航'}).evaluate((el: HTMLElement) => el === document.activeElement));
       await page.setViewportSize({ width: 1440, height: 900 });
       await page.getByRole('link', { name: '探索知识星图' }).click();
-      assert.equal(new URL(page.url()).searchParams.get('atlas'), 'g65');
+      await page.waitForURL(/atlas=g65.*focus=task/);
+      await wait('[data-station="task"][aria-current]');
+      await shot('orbit-domain');
+      await page.getByRole('button', {name:/生态地图/}).click();
+      await wait('[data-station="lerobot"][aria-current]');
+      await page.getByRole('button', {name:/认知地图/}).click();
+      await wait('[data-station="question"][aria-current]');
+      await page.getByRole('button', {name:/领域地图/}).click();
+      const stage = page.locator('#atlas [role="group"]').first();
+      await stage.focus();
+      await key('ArrowRight');
+      await wait('[data-station="vision"][aria-current]');
+      await page.locator('[data-station="vision"]').click();
+      await wait('dialog[open] h2:has-text("视觉感知")');
+      await key('Escape');
+      const sphere = await page.locator('[data-lunar=map]').boundingBox();
+      const x = sphere.x + sphere.width / 2, y = sphere.y + sphere.height / 2;
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(x - 265, y, {steps: 12});
+      await page.mouse.up();
+      await page.waitForURL(/focus=latency/);
+      assert.equal(await page.locator('dialog[open]').count(),0);
+      await page.reload();
+      await wait('[data-station="latency"][aria-current]');
+      await page.mouse.wheel(0,620);
+      await page.waitForFunction(() => document.getElementById('atlas')!.getBoundingClientRect().top < -300);
+      await page.mouse.wheel(0,-1100);
+      await page.waitForFunction(() => document.getElementById('atlas')!.getBoundingClientRect().top > 100);
+      await page.goto(orbit + '&journey=cup&step=2');
+      await wait('[data-station="vision"][aria-current]');
+      await click('退出路线');
+      await page.goto(orbit + '&lens=domain&focus=task');
+      await wait('[data-station="task"][aria-current]');
+      await page.getByRole('link', {name:'关系图谱',exact:true}).click();
+      console.log('lunar orbit, reader, deep links and continuous scrolling passed');
       await selected('task');
       await page.waitForTimeout(650);
       await shot('nebula-map');
       assert.ok(await page.locator('.graph-host').evaluate((host: HTMLElement) => {
         const layer = getComputedStyle(host, '::after');
         const boxes = Array.from(host.querySelectorAll('.graph-label[data-placed=true]'), el => el.getBoundingClientRect());
-        return layer.backgroundImage.includes('nebula-near.webp') && Number(layer.opacity) > .5 &&
+        return layer.backgroundImage.includes('veil.webp') && Number(layer.opacity) > .5 &&
           layer.animationName === 'none' && boxes.length > 1 &&
           boxes.every((r, i) => boxes.slice(i+1).every(s =>
             r.right <= s.left || r.left >= s.right || r.bottom <= s.top || r.top >= s.bottom));
       }), 'reduced motion keeps a static nebula and non-overlapping overview labels');
+      const management = page.getByRole('button', { name: '图谱管理与分享' });
+      await management.focus();
+      await key('Enter');
+      await wait('#atlas-options button:focus');
+      await key('Escape');
+      assert.ok(await management.evaluate((el: HTMLElement) => el === document.activeElement));
       const before = await position();
       await click('学习路线');
-      await click('开始学习');
+      await click('重新开始');
       await wait('[data-journey="journey-cup"]');
       await click('下一站');
       await selected('vision');
@@ -223,6 +286,21 @@ if (process.env.TRIMAP_STUDY_BROWSER === '1')
       });
       phone.setDefaultTimeout(7000);
       phone.on('pageerror', (e: Error) => errors.push(e.message));
+      // Begin on a child card to exercise implicit touch capture transfer.
+      await phone.goto(orbit + '&lens=domain&focus=task');
+      const card = await phone.locator('[data-station="vision"]').boundingBox();
+      const finger = await phone.context().newCDPSession(phone);
+      for (let step = 0; step <= 12; step++) {
+        await finger.send('Input.dispatchTouchEvent', {
+          type: step ? 'touchMove' : 'touchStart',
+          touchPoints: [{ x: card.x + card.width / 2 - step * 10, y: card.y + card.height / 2 }],
+        });
+      }
+      await finger.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      await finger.detach();
+      await phone.waitForURL(/focus=vision/);
+      assert.equal(await phone.locator('dialog[open]').count(), 0);
+      assert.ok(Math.abs((await phone.locator('#atlas').boundingBox()).y) < 2);
       for (const journey of payload.research.journeys) {
         await phone.goto(origin + '&journey=' + encodeURIComponent(journey.id));
         for (const [i, station] of journey.steps.entries()) {
@@ -300,6 +378,51 @@ if (process.env.TRIMAP_STUDY_BROWSER === '1')
       await page.goto(origin + '&study=journeys');
       await wait('p:has-text("没有完整的学习路线")');
       assert.deepEqual(errors, []);
+    } finally {
+      await browser.close();
+    }
+  });
+
+if (process.env.TRIMAP_STUDY_BROWSER === '1')
+  test('Moon responds to horizontal mouse travel without a press and respects reduced motion', async () => {
+    assert.ok(modulePath, 'Set PLAYWRIGHT_MODULE_PATH to playwright/index.mjs');
+    const { chromium } = await import(pathToFileURL(modulePath).href);
+    const browser = await chromium.launch({ executablePath: process.env.STUDY_BROWSER || undefined });
+    try {
+      const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, reducedMotion: 'no-preference' });
+      page.setDefaultTimeout(7000);
+      await page.goto(process.env.TRIMAP_STUDY_ORIGIN || 'http://127.0.0.1:3215');
+      const moon = page.locator('[data-lunar=hero][data-ready]');
+      await moon.locator('canvas').waitFor();
+      await page.locator('section[aria-labelledby=home-heading] > div[aria-hidden=true][hidden]').waitFor({
+        state: 'attached',
+      });
+      const box = await moon.boundingBox();
+      assert.ok(box);
+      const move = (fraction: number, steps = 1) =>
+        page.mouse.move(box.x + fraction * box.width, box.y + box.height / 2, { steps });
+      const angle = async () => Number(await moon.getAttribute('aria-valuenow'));
+      const expectAngle = (target: number) =>
+        page.waitForFunction((expected: number) => {
+          const value = Number(document.querySelector('[data-lunar=hero]')?.getAttribute('aria-valuenow'));
+          return Math.abs(((value - expected + 540) % 360) - 180) < 4;
+        }, target);
+      await move(0.25);
+      const initial = await angle();
+      await move(0.75, 10);
+      await expectAngle(initial + 92);
+      await move(0.25, 10);
+      await expectAngle(initial);
+
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.getByRole('button', { name: '已开启减少动态' }).first().waitFor();
+      const frozen = await angle();
+      await move(0.75, 12);
+      assert.equal(await angle(), frozen);
+      await moon.press('Home');
+      await expectAngle(0);
+      await moon.press('ArrowRight');
+      await expectAngle(15);
     } finally {
       await browser.close();
     }

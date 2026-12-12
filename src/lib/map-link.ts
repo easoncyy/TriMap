@@ -2,8 +2,14 @@ import type { KnowledgeNode, Lens, Relation } from './model.ts';
 import type { ExplorationState } from './exploration.ts';
 import { course } from './course.ts';
 
-export const mapKeys = ['atlas', 'lens', 'focus', 'root', 'mode', 'edge', 'all', 'journey', 'step', 'study'];
+export const mapKeys = ['view', 'atlas', 'lens', 'focus', 'root', 'mode', 'edge', 'all', 'journey', 'step', 'study'];
 export const targetAtlas = (params: URLSearchParams) => params.get('atlas') || course.id;
+
+// Shared and personal atlases, editing and exact optical links retain the original canvas.
+export function needsWorkbench(params: URLSearchParams) {
+  return targetAtlas(params) !== course.id || params.get('view') === 'graph'
+    || ['edge', 'root', 'mode', 'all'].some(key => params.has(key));
+}
 
 export function resolveMap(
   params: URLSearchParams,

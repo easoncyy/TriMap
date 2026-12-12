@@ -6,7 +6,7 @@ const revision=execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'
 
 await build({entryPoints:{app:path.join(import.meta.dirname,'entry.tsx')},bundle:true,outdir:out,format:'esm',splitting:true,chunkNames:'chunks/[name]-[hash]',minify:true,external:['/materials/*','/optical/*','/visual/*'],jsx:'automatic',alias:{'@':root+'/src'},loader:{'.woff2':'file'}});
 await cp(root+'/public',out,{recursive:true});
-const pageHtml='<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>TriMap · 光谱</title><link rel="stylesheet" href="/optical/type/faces.css"><link rel="stylesheet" href="/optical/type/role-faces.css"><link rel="stylesheet" href="/optical/type/ibm-plex-sc/faces.css"><link rel="stylesheet" href="/app.css"></head><body><div id="root"></div><script type="module" src="/app.js"></script></body></html>';
+const pageHtml='<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><link rel="icon" href="/visual/prism.svg"><title>TriMap · 光谱</title><link rel="stylesheet" href="/optical/type/faces.css"><link rel="stylesheet" href="/optical/type/role-faces.css"><link rel="stylesheet" href="/optical/type/ibm-plex-sc/faces.css"><link rel="stylesheet" href="/app.css"></head><body><div id="root"></div><script type="module" src="/app.js"></script></body></html>';
 await writeFile(out+'/index.html',pageHtml);
 await mkdir(path.join(out,'map'),{recursive:true});
 await writeFile(path.join(out,'map/index.html'),pageHtml);

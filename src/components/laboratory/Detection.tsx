@@ -1,5 +1,6 @@
 'use client';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { FileJson } from 'lucide-react';
 import { groups, detectionSchema, type DetectionReport } from '../../content/experiments/report';
 import s from './laboratory.module.css';
 export type { DetectionReport };
@@ -11,20 +12,25 @@ export function Detection({ tab, report }: { tab: 'B' | 'C'; report?: DetectionR
   const b = tab === 'B';
   const [local, setLocal] = useState<DetectionReport>();
   const [error, setError] = useState('');
+  const [dragging, setDragging] = useState(false);
+  const pending = useRef(0);
   const supplied = report?.kind === 'photos' ? detectionSchema.safeParse(report).data : undefined;
   const data = local ?? supplied;
   async function load(file: File) {
+    const ticket = ++pending.current;
     setError('');
     setLocal(undefined);
     try {
       if (file.size > 1024 * 1024) throw Error();
       const result = detectionSchema.parse(JSON.parse(await file.text()));
+      if (ticket !== pending.current) return;
       if (result.kind === 'fixture') {
         setError('这是流程测试样本，不能用于实拍研究。');
         return;
       }
       setLocal(result);
     } catch {
+      if (ticket !== pending.current) return;
       setError('无法读取。请选择实验 B、C 程序生成的完整 summary.json。');
     }
   }
@@ -37,8 +43,28 @@ export function Detection({ tab, report }: { tab: 'B' | 'C'; report?: DetectionR
           ? '同一检测器以 640 px 方形输入识别杯子，置信度门槛为 0.50。预测框与标注框的交并比至少为 0.50 才能一对一匹配。'
           : '复用实验 B 的图片和权重。固定设备和精度，逐档预热，测量 320、480、640、960 px 下的延迟与召回率。'}
       </p>
-      <label>
-        本地查看实拍报告（summary.json，不上传）
+      <label
+        className={s.drop}
+        data-dragging={dragging || undefined}
+        onDragOver={(e) => {
+          e.preventDefault();
+          e.dataTransfer.dropEffect = 'copy';
+          setDragging(true);
+        }}
+        onDragLeave={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDragging(false);
+        }}
+        onDrop={(e) => {
+          e.preventDefault();
+          setDragging(false);
+          const file = e.dataTransfer.files[0];
+          if (file) void load(file);
+        }}
+      >
+        <FileJson size={30} strokeWidth={1.25} aria-hidden="true" />
+        <span>
+          选择或拖入 summary.json<small>实拍报告仅在本机读取，最大 1 MiB</small>
+        </span>
         <input
           type="file"
           accept=".json"

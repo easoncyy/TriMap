@@ -4,7 +4,7 @@ import {PlanetaryOrbits} from './optical/PlanetaryOrbits';
 import {mountNightSky} from './optical/night-sky';
 import {orbitStones,type GlassAnchor} from './optical/orbit-glass';
 import {createPrismSurface} from './optical/prism-surface';
-import {Plus,Minus,Pause,Play} from 'lucide-react';
+import {Plus,Minus,Pause,Play,Orbit,RotateCcw} from 'lucide-react';
 import {locateCamera,restoreCamera,type CameraSnapshot,type RevealRequest} from '@/lib/exploration-navigation';
 import {placeLabelWithin,type Box,type Segment} from '@/lib/label-placement';
 import {ReactFlow,Controls,ControlButton,useNodesState,type Viewport,type ReactFlowProps,type ReactFlowInstance,type Node,type NodeChange} from '@xyflow/react';
@@ -14,17 +14,16 @@ import {wrapOrbit,fullTurn,projectOrbit,opticalOffset} from '@/lib/orbit';
 import {mirrorAngle,type Point} from '@/lib/optics';
 import {bindOrbitInput} from './orbit-input';
 
-type Props=ReactFlowProps&{active?:boolean;orbitAngle?:number;onOrbitCommit?:(angle:number)=>void;fitScope:string;reveal?:RevealRequest|null;onRevealHandled?:(epoch:number)=>void;onViewChange?:(snapshot:CameraSnapshot)=>void};
+type Props=ReactFlowProps&{motion:{still:boolean;locked:boolean;toggle:()=>void};active?:boolean;orbitAngle?:number;onOrbitCommit?:(angle:number)=>void;fitScope:string;reveal?:RevealRequest|null;onRevealHandled?:(epoch:number)=>void;onViewChange?:(snapshot:CameraSnapshot)=>void};
 // Keep the cloud legible in fitted, sparse maps without obscuring close-up nodes.
 // Only its visual scale is normalized; pointer position remains synchronous.
 const cursorCloudScale=(zoom:number)=>Math.max(.28,Math.min(.72,.7*Math.sqrt(Math.max(0,zoom))));
 /** React Flow owns geometry. Labels/leaders are disposable screen-space presentation. */
-export default function GraphCanvas({nodes:incoming=[],active=true,orbitAngle,onOrbitCommit,fitScope,reveal,onRevealHandled,onViewChange,...props}:Props){
+export default function GraphCanvas({motion,nodes:incoming=[],active=true,orbitAngle,onOrbitCommit,fitScope,reveal,onRevealHandled,onViewChange,...props}:Props){
  const [nodes,setNodes,onNodesChange]=useNodesState(incoming);
  const container=useRef<HTMLDivElement>(null),leaders=useRef<SVGSVGElement>(null);
  const [instance,setInstance]=useState<ReactFlowInstance|null>(null);
- const [skyPaused,setSkyPaused]=useState(false);
- useEffect(()=>{try{setSkyPaused(localStorage.getItem('trimap-optical-sky')==='paused');}catch{}},[]);
+ const skyPaused=motion.still;
  const [hiddenLabels,setHiddenLabels]=useState(0);
  const dragging=useRef<string|null>(null),hovered=useRef<string|null>(null);
  const labelFrame=useRef(0),fitted=useRef(false),autoFit=useRef(true);
@@ -79,26 +78,46 @@ export default function GraphCanvas({nodes:incoming=[],active=true,orbitAngle,on
  const prismCenter=opticalOffset('spectral');
  const pivotX=(source?.position.x??0)+prismCenter.x,pivotY=(source?.position.y??0)+prismCenter.y;
  const pivot=useMemo(()=>({x:pivotX,y:pivotY}),[pivotX,pivotY]);
+ // React Flow preserves the identity of unchanged nodes during a drag. Keep that
+ // property through projection, including mirrors whose beam angle did not move.
+ const projection=useMemo(()=>({
+  nodes:new WeakMap<Node,{node:Node;center:Point}>(),
+  mirrors:new WeakMap<Node,Node>(),
+ }),[pivot,angle]);
+ const endpoints=useMemo(()=>{
+  const sources=new Map<string,string>(),targets=new Map<string,string>();
+  for(const edge of props.edges??[]){sources.set(edge.target,edge.source);targets.set(edge.source,edge.target);}
+  return {sources,targets};
+ },[props.edges]);
  const projected=useMemo(()=>{
   if(!orbitEnabled||angle===0)return nodes;
   const centers=new Map<string,Point>();
   const result=nodes.map(n=>{
+   const cached=projection.nodes.get(n);
+   if(cached){centers.set(n.id,cached.center);return cached.node;}
    const offset=opticalOffset(n.type);
    const center={x:n.position.x+offset.x,y:n.position.y+offset.y};
    const p=n.data.lightSource?{...center,scale:1,depth:0}:projectOrbit(center,pivot,angle);
    centers.set(n.id,p);
-   return {...n,position:{x:p.x-offset.x,y:p.y-offset.y},zIndex:Math.round(500+450*Math.tanh(p.depth/1000)),data:{...n.data,orbitScale:p.scale}};
+   const node={...n,position:{x:p.x-offset.x,y:p.y-offset.y},zIndex:Math.round(500+450*Math.tanh(p.depth/1000)),data:{...n.data,orbitScale:p.scale}};
+   projection.nodes.set(n,{node,center:p});
+   return node;
   });
-  const sources=new Map<string,string>(),targets=new Map<string,string>();
-  for(const edge of props.edges??[]){sources.set(edge.target,edge.source);targets.set(edge.source,edge.target);}
+  const {sources,targets}=endpoints;
   return result.map(n=>{
    if(n.type!=='mirror')return n;
    const a=centers.get(sources.get(n.id)??''),b=centers.get(targets.get(n.id)??'');
-   return a&&b?{...n,data:{...n.data,angle:mirrorAngle(a,centers.get(n.id)!,b)}}:n;
+   if(!a||!b)return n;
+   const tilt=mirrorAngle(a,centers.get(n.id)!,b);
+   const cached=projection.mirrors.get(n);
+   if(cached?.data.angle===tilt)return cached;
+   const mirror={...n,data:{...n.data,angle:tilt}};
+   projection.mirrors.set(n,mirror);
+   return mirror;
   });
- },[nodes,pivot,angle,props.edges,orbitEnabled]);
+ },[nodes,pivot,angle,endpoints,projection,orbitEnabled]);
  function layoutPoint(id:string,type:string|undefined,position:Point){
-  if(!orbitEnabled||id===source?.id)return position;
+  if(!orbitEnabled||angleRef.current===0||id===source?.id)return position;
   const offset=opticalOffset(type);
   const p=projectOrbit({x:position.x+offset.x,y:position.y+offset.y},pivot,-angleRef.current);
   return {x:p.x-offset.x,y:p.y-offset.y};
@@ -154,6 +173,11 @@ export default function GraphCanvas({nodes:incoming=[],active=true,orbitAngle,on
  const paintedCamera=useRef<Viewport|null>(null);
  const visibleLabels=useRef<HTMLElement[]>([]);
  const trackedZoom=useRef(0);
+ const labelAnimations=useRef(new Set<Animation>());
+ function stopLabelMotion(){
+  for(const animation of labelAnimations.current)animation.cancel();
+  labelAnimations.current.clear();
+ }
  const canvasSize=useRef({width:0,height:0});
  const cameraSettle=useRef<ReturnType<typeof setTimeout>|null>(null);
  function settleCamera(){
@@ -163,13 +187,14 @@ export default function GraphCanvas({nodes:incoming=[],active=true,orbitAngle,on
    latestDraw.current();
   },160);
  }
- useEffect(()=>()=>{if(cameraSettle.current)clearTimeout(cameraSettle.current);},[]);
+ useEffect(()=>()=>{stopLabelMotion();if(cameraSettle.current)clearTimeout(cameraSettle.current);},[]);
  const inCameraMotion=useRef(false);
  function followCamera(view:Viewport){
   const base=paintedCamera.current,host=container.current;
   if(cloudSize.current)cloudSize.current.style.transform=`scale(${cursorCloudScale(view.zoom)})`;
   if(!base||!host)return;
   if(!host.classList.contains('camera-travel'))host.classList.add('camera-travel');
+  stopLabelMotion();
   // Use the same continuous text scale during camera travel and settled placement.
   // Only labels that were placed at the last settled view need tracking.
   if(trackedZoom.current!==view.zoom){
@@ -188,6 +213,7 @@ export default function GraphCanvas({nodes:incoming=[],active=true,orbitAngle,on
  const measuredZoom=useRef(0);
  const surface=useRef<ReturnType<typeof createPrismSurface>|null>(null);
  function arrangeLabels(){
+  if(dragging.current||inCameraMotion.current)return;
   cancelAnimationFrame(labelFrame.current);
   labelFrame.current=requestAnimationFrame(()=>{
    const host=container.current;if(!host||host.inert||!instance)return;
@@ -202,6 +228,12 @@ export default function GraphCanvas({nodes:incoming=[],active=true,orbitAngle,on
     }
    }
    if(cloudSize.current)cloudSize.current.style.transform=`scale(${cursorCloudScale(zoom)})`;
+   // Only animate the final change of collision slot after zoom. Stop before
+   // the next measurement so an in-flight offset can never distort the solver.
+   stopLabelMotion();
+   const easeLabels=paintedCamera.current && paintedCamera.current.zoom!==zoom && !motion.still && !reduced();
+   const previousOffsets=new Map<HTMLElement,string>();
+   if(easeLabels)for(const el of visibleLabels.current)previousOffsets.set(el,el.style.translate);
    paintedCamera.current=view;
    for(const label of visibleLabels.current)label.style.removeProperty('transform');
    trackedZoom.current=zoom;
@@ -323,6 +355,14 @@ export default function GraphCanvas({nodes:incoming=[],active=true,orbitAngle,on
     if(!result){el.style.removeProperty('translate');return;}
     const x=(result.x-box.x)/zoom,y=(result.y-box.y)/zoom;
     el.style.translate=`${x}px ${y}px`;
+    const previous=previousOffsets.get(el);
+    if(previous && previous!==el.style.translate){
+     const [ox,oy]=previous.split(' ').map(parseFloat);
+     if(Math.hypot(ox-x,oy-y)*zoom<1)return;
+     const shift=el.animate([{translate:previous},{translate:el.style.translate}],{duration:110,easing:'ease-out'});
+     labelAnimations.current.add(shift);
+     shift.onfinish=()=>labelAnimations.current.delete(shift);
+    }
    });
    if(leaders.current){
     leaders.current.replaceChildren(...leaderLines.map(({a,b,owner,priority})=>{const line=document.createElementNS('http://www.w3.org/2000/svg','line');for(const [key,value] of Object.entries({x1:a.x,y1:a.y,x2:b.x,y2:b.y}))line.setAttribute(key,String(value));line.dataset.owner=owner;line.classList.toggle('priority-leader',priority);return line;}));
@@ -356,7 +396,7 @@ export default function GraphCanvas({nodes:incoming=[],active=true,orbitAngle,on
   if(!instance)return;
   stopSnap();autoFit.current=true;
   // The former .25 minimum cropped the graph before fitView could fit it.
-  void instance.fitView({padding:.2,minZoom:.02,maxZoom:1,duration:0}).then(arrangeLabels);
+  void instance.fitView({padding:.16,minZoom:.02,maxZoom:1,duration:0}).then(arrangeLabels);
  }
  useEffect(()=>{
   if(!active){if(turning.current)finishTurn();return;}
@@ -374,10 +414,24 @@ export default function GraphCanvas({nodes:incoming=[],active=true,orbitAngle,on
   fitted.current=true;if(!pendingReveal.current)fitAll();
  },[nodes,instance]);
 
+ function selectOnly(id:string){
+  setNodes(ns=>{
+   let changed=false;
+   const next=ns.map(node=>{
+    const selected=node.id===id;
+    if(Boolean(node.selected)===selected)return node;
+    changed=true;
+    return {...node,selected};
+   });
+   return changed?next:ns;
+  });
+ }
  function changeNodes(changes:NodeChange[]){
   const selection=changes.find(c=>c.type==='select'&&c.selected);
-  if(selection?.type==='select')setNodes(ns=>ns.map(n=>({...n,selected:n.id===selection.id})));
+  if(selection?.type==='select')selectOnly(selection.id);
   const allowed=changes.filter(c=>c.type!=='position'||(c.id!==canceledDrag.current&&(!dragging.current||c.id===dragging.current)));
+  if(!allowed.length)return;
+  if(!orbitEnabled||angleRef.current===0){onNodesChange(allowed);return;}
   onNodesChange(allowed.map(c=>c.type==='position'&&c.position?{...c,position:layoutPoint(c.id,nodes.find(n=>n.id===c.id)?.type,c.position)}:c));
  }
  useEffect(()=>{
@@ -431,8 +485,8 @@ export default function GraphCanvas({nodes:incoming=[],active=true,orbitAngle,on
   return()=>cancelAnimationFrame(frame);
  },[instance,reveal,nodes]);
  return <div className="graph-host" inert={!active} data-orbit-degrees={Math.round(angle*360/fullTurn)} data-dense={incoming.filter(n=>n.type==='spectral').length>14} data-sky-paused={skyPaused} ref={container} onPointerDownCapture={event=>{if((event.target as Element).closest('.react-flow__renderer'))stopSnap();}} onMouseOver={event=>{const id=(event.target as Element).closest<HTMLElement>('.react-flow__node')?.dataset.id||null;followHover(id);}} onMouseLeave={()=>followHover(null)} onBlur={()=>followHover(null)} onFocus={event=>{followHover((event.target as Element).closest<HTMLElement>('.react-flow__node')?.dataset.id||null);}}>
-  <div className="sky-depth" aria-hidden="true"><i className="gas gas-far"/></div>
-  <div className="cursor-bloom" aria-hidden="true"><span className="cursor-dust" ref={cloudSize}><i className="nebula-wake"/><i className="cloud-swirl"/></span></div>
+  <div className="sky-depth" aria-hidden="true"/>
+  <div className="cursor-bloom" aria-hidden="true"><span className="cursor-dust" ref={cloudSize}/></div>
   <ReactFlow {...props} fitView={false} onMoveStart={(event,view)=>{
    if(cameraSettle.current)clearTimeout(cameraSettle.current);
    inCameraMotion.current=true;
@@ -453,17 +507,22 @@ export default function GraphCanvas({nodes:incoming=[],active=true,orbitAngle,on
   }} onMoveEnd={(event,view)=>{
    if(!pinching.current && snapTarget.current===null){settleCamera();publishView();}
    props.onMoveEnd?.(event,view);
-  }} multiSelectionKeyCode={null} selectionKeyCode={null} selectionOnDrag={false} onNodeDragStart={(event,node,items)=>{canceledDrag.current=null;originalPosition.current=nodes.find(n=>n.id===node.id)?.position??null;dragging.current=node.id;container.current?.classList.add('dragging-object');autoFit.current=false;setNodes(ns=>ns.map(n=>({...n,selected:n.id===node.id})));props.onNodeDragStart?.(event,node,items);}} onNodeDragStop={(event,node,items)=>{if(node.id===canceledDrag.current)return;const original=(n:Node)=>({...n,position:layoutPoint(n.id,n.type,n.position)});props.onNodeDragStop?.(event,original(node),items.map(original));dragging.current=null;arrangeLabels();}} onInit={flow=>{setInstance(flow);props.onInit?.(flow);}} nodes={projected} onNodesChange={changeNodes}>
-   {props.children}<PlanetaryOrbits nodes={nodes}/><Controls showZoom={false} showInteractive={false} onFitView={fitAll}><ControlButton aria-label="Zoom In" onClick={()=>stepZoom(1)}><Plus/></ControlButton><ControlButton aria-label="Zoom Out" onClick={()=>stepZoom(-1)}><Minus/></ControlButton><ControlButton className="sky-control" aria-label="暂停星云与环绕星光" aria-pressed={skyPaused} title="暂停或继续星云与环绕星光" onClick={()=>{const value=!skyPaused;setSkyPaused(value);try{localStorage.setItem('trimap-optical-sky',value?'paused':'running');}catch{}}}>{skyPaused?<Play/>:<Pause/>}</ControlButton></Controls>
+  }} multiSelectionKeyCode={null} selectionKeyCode={null} selectionOnDrag={false} onNodeDragStart={(event,node,items)=>{canceledDrag.current=null;originalPosition.current=nodes.find(n=>n.id===node.id)?.position??null;dragging.current=node.id;container.current?.classList.add('dragging-object');autoFit.current=false;selectOnly(node.id);props.onNodeDragStart?.(event,node,items);}} onNodeDragStop={(event,node,items)=>{if(node.id===canceledDrag.current)return;const original=(n:Node)=>({...n,position:layoutPoint(n.id,n.type,n.position)});props.onNodeDragStop?.(event,original(node),items.map(original));dragging.current=null;arrangeLabels();}} onInit={flow=>{setInstance(flow);props.onInit?.(flow);}} nodes={projected} onNodesChange={changeNodes}>
+   {props.children}<PlanetaryOrbits nodes={nodes}/><Controls showZoom={false} showInteractive={false} onFitView={fitAll}>
+    <ControlButton aria-label="Zoom In" title="放大" onClick={()=>stepZoom(1)}><Plus/></ControlButton>
+    <ControlButton aria-label="Zoom Out" title="缩小" onClick={()=>stepZoom(-1)}><Minus/></ControlButton>
+    <ControlButton className="sky-control" disabled={motion.locked} aria-label={skyPaused?'继续星云与环绕星光':'暂停星云与环绕星光'} aria-pressed={skyPaused} title="暂停或继续星云与环绕星光" onClick={motion.toggle}>{skyPaused?<Play/>:<Pause/>}</ControlButton>
+   </Controls>
   </ReactFlow>
-  {orbitEnabled&&<label className="orbit-control" title="触控板双指横滑或拧转；触屏双指旋转">
-   <span>星环</span><input type="range" aria-label="星环旋转角度" min={0} max={360} step={1} value={Math.round(angle*360/fullTurn)} onPointerUp={finishTurn} onKeyUp={finishTurn} onBlur={finishTurn} onChange={event=>{
+  {orbitEnabled&&<div className="orbit-control" title="触控板双指横滑或拧转；触屏双指旋转">
+   <Orbit size={16} aria-hidden="true"/><span>星环</span><input type="range" aria-label="星环旋转角度" min={0} max={360} step={1} value={Math.round(angle*360/fullTurn)} onPointerUp={finishTurn} onKeyUp={finishTurn} onBlur={finishTurn} onChange={event=>{
     const next=Number(event.target.value)*fullTurn/360;
     beginTurn();angleRef.current=next;setAngle(next);
     clearTimeout(sliderTimer.current);sliderTimer.current=setTimeout(finishTurn,150);
    }}/><output>{Math.round(angle*360/fullTurn)}°</output>
-  </label>}
+   <button type="button" disabled={angle===0} onClick={()=>{beginTurn();angleRef.current=0;setAngle(0);finishTurn();}} aria-label="重置星环角度" title="重置星环角度"><RotateCcw size={15}/></button>
+  </div>}
   <svg ref={leaders} className="label-leaders" aria-hidden="true"/>
-  {hiddenLabels>0&&<div className="overview-note">概览已收起 {hiddenLabels} 个拥挤标签；选中物体、放大或切换列表查看。</div>}
+  {hiddenLabels>0&&<div className="overview-note">收起 {hiddenLabels} 个标签<span> · 放大或切换列表查看</span></div>}
  </div>;
 }
