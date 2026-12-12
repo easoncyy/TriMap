@@ -369,6 +369,7 @@
 }
 .reader > header {
   display: flex;
+  gap: 12px;
   align-items: center;
   justify-content: space-between;
   padding-inline: clamp(20px, 4vw, 52px);
@@ -379,6 +380,7 @@
   border-bottom: var(--obs-hairline);
 }
 .reader > header span {
+  margin-right: auto;
   color: var(--lens);
 }
 .scroller {

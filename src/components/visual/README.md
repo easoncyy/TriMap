@@ -41,6 +41,14 @@ ATLAS_DB_FILE="$(mktemp -d)/atlas.sqlite" npm run start -- --port 3217
 - G65 色散图谱首次生成和显式自动布局区分横屏与窄竖屏，折射与其他图谱保留原布局。旋转设备不会重置已保存位置。远景只显示可容纳的标签，优先保留选中项。折叠的关系镜以较淡的光线标识，仍可独立拖动。
 - 全局搜索、学习路线、实验室、研究中心和节点阅读沿用同一套配色与排版。窄屏通过右上角管理按钮展开分享与图谱管理。
 
+## 背景音乐
+
+《静海》是为 TriMap 合成的两分钟立体声循环曲。琴音、弦乐、玻璃泛音与混响均为程序合成，无外部录音采样。音频位于 [public/audio/mare.mp3](../../../public/audio/mare.mp3)。Next 和 Pages 入口各挂载一次 Soundtrack，页面内的 MusicButton 共用同一个播放器。
+
+默认尝试播放并淡入。浏览器拒绝时，首次点击、轻触或按键会重试。声音和动效分别控制，开启减少动态仍可听音乐。手动开关保存在当前浏览器的 `trimap-soundtrack`，后台标签页暂停，当前标签页的播放进度保存在 `trimap-mare-position`。禁用存储时仍可在当前页面控制音乐。
+
+[音乐回归](../../../tests/soundtrack-browser.test.ts) 沿用项目浏览器测试的环境变量，覆盖允许和限制自动播放两种策略、实验室往返、关闭后刷新和手动恢复。
+
 ## 图像、字体与验证
 
 - 月面由 [NASA's Scientific Visualization Studio 的 CGI Moon Kit](https://svs.gsfc.nasa.gov/4720/) 生成。使用 LRO 的 LROC 颜色图和 LOLA 高程数据，在球面上计算侧向光照，另加光谱色。原始数据文件为 lroc_color_16bit_srgb_4k.tif 和 ldem_16_uint.tif。luna.webp 与 luna-small.webp 是美术渲染。

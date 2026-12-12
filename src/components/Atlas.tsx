@@ -7,6 +7,7 @@ import SpectralEdge from './SpectralEdge';
 import {KnowledgePrism,RoutingMirror} from './OpticalNodes';
 import {opticalView,lightPath,lightDepths,mirrorAngle,type Mirror,type Point} from '@/lib/optics';
 import ObservatoryFrame,{Mark,useMotion} from './visual/ObservatoryFrame';
+import {MusicButton} from './visual/MusicButton';
 import * as visual from './visual/Optics';
 import mapStyles from './visual/map.module.css';
 import GraphCanvas from './GraphCanvas';
@@ -425,6 +426,7 @@ export default function Atlas(){
   {store.meta.course?<a className={mapStyles.returnOrbit} aria-label="返回月球星图" href={'/map/?'+new URLSearchParams({atlas:atlasId,lens,focus})}><ArrowLeft size={16}/>星图</a>:<span className="map-owner">{store.meta.official ? '共享样例' : store.meta.owned ? '我的图谱' : '公开图谱'}</span>}
   <div className="header-actions" data-shortcut={typeof navigator!=="undefined"&&/Mac|iPhone|iPad/.test(navigator.platform)?"⌘ K":"Ctrl K"}>
    {courseUI.controls}
+   <MusicButton/>
    <button className="role-button desktop-index" onClick={()=>setIndexRecord({kind:'index'})}><BookOpen size={16}/>全部知识 <span>{allNodes.length}</span></button>
    <button className="role-button quick-share" onClick={copyLink}><Link2 size={16}/>复制链接</button>
   </div>

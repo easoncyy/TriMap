@@ -1,3 +1,4 @@
+import { Soundtrack } from './Soundtrack';
 import { createRoot } from 'react-dom/client';
 import { useState } from 'react';
 import '../../app/globals.css';
@@ -11,6 +12,7 @@ import experiments from 'preview-experiments';
 
 const params = new URLSearchParams(location.search),
   root = createRoot(document.getElementById('root'));
+const show = (view) => root.render(<Soundtrack>{view}</Soundtrack>);
 const lens = params.get('lens') || 'domain';
 
 const leave = () => location.assign('/map/?atlas=g65');
@@ -18,7 +20,7 @@ const view = params.get('study');
 async function render() {
   if (location.pathname.startsWith('/map') && !view && !params.has('journey')) {
     const { default: Atlas } = await import('../Atlas');
-    root.render(
+    show(
       <ObservatoryFrame lens={lens} reducedMotion={false}>
         <Atlas />
       </ObservatoryFrame>,
@@ -27,7 +29,7 @@ async function render() {
   }
   const res = await fetch('/api/atlas?id=g65');
   if (!res.ok) {
-    root.render(<ObservatoryHome />);
+    show(<ObservatoryHome />);
     return;
   }
   const { nodes, relations, research } = await res.json();
@@ -57,12 +59,12 @@ async function render() {
     </ReadingSurface>
   );
   if (location.pathname === '/materials/') {
-    root.render(surface('光学节点', <MaterialKey />));
+    show(surface('光学节点', <MaterialKey />));
     return;
   }
   if (view === 'lab' && HAS_LAB) {
     const { default: Laboratory } = await import('preview-lab');
-    root.render(surface('', <Laboratory graph={graph} lens={lens} onLocate={locate} />));
+    show(surface('', <Laboratory graph={graph} lens={lens} onLocate={locate} />));
     return;
   }
   if (HAS_STUDY) {
@@ -96,13 +98,13 @@ async function render() {
         </>,
       );
     }
-    root.render(<Reader />);
+    show(<Reader />);
     return;
   }
   if (params.has('journey') || view === 'journeys') {
     const task = nodes.find((n) => n.id === 'task');
     if (task) {
-      root.render(
+      show(
         surface(
           task.title,
           <>
@@ -115,7 +117,7 @@ async function render() {
       return;
     }
   }
-  root.render(
+  show(
     surface(
       '研究档案',
       <>

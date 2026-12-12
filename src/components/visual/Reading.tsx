@@ -8,6 +8,7 @@ import r from './reading.module.css';
 import { Crystal } from './Optics';
 import { PointerLight } from '../research/PointerLight';
 import { Mark, MotionButton, useMotion } from './ObservatoryFrame';
+import { MusicButton } from './MusicButton';
 
 export function ReadingSurface({
   children,
@@ -32,6 +33,7 @@ export function ReadingSurface({
         <a href={mapHref}>
           知识星图 <ArrowUpRight size={15} />
         </a>
+        <MusicButton />
         <MotionButton {...motion} />
       </header>
       <main className={r.main}>

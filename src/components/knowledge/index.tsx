@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, House, Maximize2 } from 'lucide-react';
 import { PointerLight } from '../research/PointerLight';
 import { useMotion } from '../visual/ObservatoryFrame';
+import { MusicButton } from '../visual/MusicButton';
 import type { CourseContext } from '../course-interfaces';
 import { createStudy, type Visit, type Study } from '../research/study';
 import { KnowledgeReader, RelationReader, Nodes, Section } from './Readers';
@@ -116,6 +117,7 @@ export function KnowledgeCard({ graph, selected, relation, onCompare, onVisit, o
             <a href="/" aria-label="返回首页">
               <House size={16} aria-hidden="true" /> 首页
             </a>
+            <MusicButton />
           </header>
           <div className={styles.paper}>
             <ReadingIndex container={dialog} key={key} />

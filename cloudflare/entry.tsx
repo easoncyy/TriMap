@@ -1,3 +1,4 @@
+import { Soundtrack } from '../src/components/visual/Soundtrack';
 import { mapKeys, needsWorkbench } from '../src/lib/map-link';
 import React from 'react';
 import { createRoot } from 'react-dom/client';
@@ -12,11 +13,13 @@ import '../src/app/gateway.css';
 const params = new URLSearchParams(location.search);
 const mapPath = ['/map', '/map/'].includes(location.pathname) || mapKeys.some((key) => params.has(key));
 createRoot(document.getElementById('root')!).render(
-  mapPath && needsWorkbench(params) ? (
-    <Atlas />
-  ) : !mapPath && params.get('gateway') === 'classic' ? (
-    <GalaxyGateway />
-  ) : (
-    <ObservatoryHome startAtMap={mapPath} />
-  ),
+  <Soundtrack>
+    {mapPath && needsWorkbench(params) ? (
+      <Atlas />
+    ) : !mapPath && params.get('gateway') === 'classic' ? (
+      <GalaxyGateway />
+    ) : (
+      <ObservatoryHome startAtMap={mapPath} />
+    )}
+  </Soundtrack>,
 );

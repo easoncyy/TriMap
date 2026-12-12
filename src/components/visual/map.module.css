@@ -527,14 +527,14 @@
 }
 @media (max-width:767px) {
   .frame :global(.studio.observatory-workspace .topbar:has(.brand)) {height:56px;gap:6px;flex-wrap:nowrap;padding:0 52px 0 12px}
-  .frame :global(.studio .topbar .brand) {gap:6px}
+  .frame :global(.studio.observatory-workspace .topbar .brand) {gap:6px;flex-shrink:1}
   .frame :global(.studio .topbar .brand svg) {width:26px}
   .frame :global(.studio .topbar .brand h1) {font-size:17px;max-width:36vw}
   .frame .tools {right:6px;top:calc(6px + env(safe-area-inset-top))}
   .frame :global(.studio.observatory-workspace .atlas-banner) {top:calc(52px + env(safe-area-inset-top))}
   .frame :global(.studio.observatory-workspace .topbar .header-actions:has([data-study-entry])) {display:flex;gap:0}
   .frame :global(.studio.observatory-workspace .topbar .header-actions > div) {gap:0;flex-basis:auto}
-  .frame :global(.studio.observatory-workspace .header-actions > button) {display:none}
+  .frame :global(.studio.observatory-workspace .header-actions > button:not([data-music])) {display:none}
   .frame :global(.studio.observatory-workspace .header-actions button) {font-size:14px;padding-inline:6px;gap:6px}
   .frame :global(.studio.observatory-workspace .atlas-banner button:is(.menu-share,.menu-index)) {display:inline-flex}
   .frame :global(.studio.observatory-workspace .lens-tab) {padding:0 4px;min-height:48px;gap:7px}

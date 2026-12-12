@@ -2,6 +2,7 @@
 
 import {
   useEffect,
+  useEffectEvent,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -21,6 +22,7 @@ import { views, type StudyView } from '../research/study';
 import { KnowledgeReader, RelationReader, Nodes, Section } from '../knowledge/Readers';
 import { PointerLight } from '../research/PointerLight';
 import { MotionButton, type useMotion } from './ObservatoryFrame';
+import { MusicButton } from './MusicButton';
 import OrbitStage from './OrbitStage';
 import reading from './reading.module.css';
 import studyStyles from '../research/study.module.css';
@@ -76,6 +78,7 @@ function Reader({
         <button onClick={close}>
           返回星图 <X size={18} />
         </button>
+        <MusicButton />
       </header>
       <div className={s.scroller}>
         <article className={studyStyles.reader}>
@@ -175,7 +178,7 @@ export default function OrbitAtlas({ graph, startAtMap, failed, motion }: Props)
     saved.current[lens] = selected.id;
     if (inView || ui.dialog) {
       if (location.pathname + location.search !== url) history.replaceState(history.state, '', url);
-    } else if (location.pathname === '/map/') {
+    } else if (location.pathname === '/map/' || location.pathname === '/map') {
       history.replaceState(history.state, '', '/');
     }
   }, [url, focus, inView, ui.dialog, ui.session, selected, lens]);
@@ -192,29 +195,40 @@ export default function OrbitAtlas({ graph, startAtMap, failed, motion }: Props)
 
   // Keep real links for sharing, new tabs and first paint. Intercept only
   // normal in-page course navigation after the published graph is ready.
-  useEffect(() => {
+  const navigate = useEffectEvent((e: MouseEvent) => {
     if (!graph) return;
-    function navigate(e: MouseEvent) {
-      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
-      const a = e.target instanceof Element ? e.target.closest('a') : null;
-      if (!a || a.target || a.origin !== location.origin || a.pathname !== '/map/') return;
-      const params = new URLSearchParams(a.search);
-      if (needsWorkbench(params)) return;
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
+    const a = e.target instanceof Element ? e.target.closest('a') : null;
+    if (!a || a.target || a.origin !== location.origin || a.hasAttribute('download')) return;
+    // Stay in the same document when leaving a course dialog for home.
+    // A full navigation discards the playing audio and its playback permission.
+    if (a.getAttribute('href') === '/') {
       e.preventDefault();
-      const view = params.get('study');
-      const journey = params.get('journey');
-      if (view && Object.hasOwn(views, view)) ui.onOpen(view as StudyView);
-      else if (journey) ui.onStart(journey, Number(params.get('step') ?? 1) - 1);
-      else {
-        if (ui.session) ui.onExit();
-        setFocus(resolve(graph!, params) ?? '');
-        container.current!.focus({ preventScroll: true });
-        scroll();
-      }
+      if (ui.dialog) ui.onClose();
+      requestAnimationFrame(() => jump('top'));
+      return;
     }
+    if (a.pathname !== '/map/') return;
+    const params = new URLSearchParams(a.search);
+    if (needsWorkbench(params)) return;
+    e.preventDefault();
+    const view = params.get('study');
+    const journey = params.get('journey');
+    if (view && Object.hasOwn(views, view)) ui.onOpen(view as StudyView);
+    else if (journey) ui.onStart(journey, Number(params.get('step') ?? 1) - 1);
+    else {
+      if (ui.session) ui.onExit();
+      setFocus(resolve(graph, params) ?? '');
+      container.current!.focus({ preventScroll: true });
+      scroll();
+    }
+  });
+  // The mobile menu closes during the same click. Keep the document listener
+  // attached across that render so the link still uses the live course view.
+  useEffect(() => {
     document.addEventListener('click', navigate);
     return () => document.removeEventListener('click', navigate);
-  });
+  }, []);
   async function share() {
     const href = new URL(url, location.href).href;
     try {
@@ -270,6 +284,7 @@ export default function OrbitAtlas({ graph, startAtMap, failed, motion }: Props)
           <button aria-label="复制链接" title="复制链接" disabled={!graph} onClick={share}>
             <Link2 size={19} />
           </button>
+          <MusicButton />
           <MotionButton {...motion} />
         </div>
       </header>

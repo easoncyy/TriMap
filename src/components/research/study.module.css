@@ -237,6 +237,9 @@
   text-decoration: none;
   white-space: nowrap;
 }
+.dialog > div > header button[data-music] {
+  padding: 0;
+}
 .dialog > div > header .home {
   margin-left: auto;
   color: #d7def6;
@@ -1109,7 +1112,13 @@
     grid-column: 1/-1;
   }
 }
-@media (max-width: 360px) {
+@media (max-width: 380px) {
+  .dialog > div > header .home {
+    min-width: 44px;
+    justify-content: center;
+    gap: 0;
+    font-size: 0;
+  }
   .dialog > div > header > svg {
     display: none;
   }

@@ -2,6 +2,7 @@
 import styles from './study.module.css';
 import LunarDial from './LunarDial';
 import { useMotion } from '../visual/ObservatoryFrame';
+import { MusicButton } from '../visual/MusicButton';
 import { PointerLight } from './PointerLight';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
@@ -487,6 +488,7 @@ export function StudyDialog({
           <a className={styles.home} href="/" aria-label="返回首页">
             <House size={16} aria-hidden="true" /> 首页
           </a>
+          <MusicButton />
           <button aria-label="关闭窗口，返回星图" title="关闭窗口，返回星图" onClick={onClose}>
             返回星图 <X size={16} aria-hidden="true" />
           </button>

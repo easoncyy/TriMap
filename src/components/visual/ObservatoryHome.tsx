@@ -5,6 +5,7 @@ import { ArrowDown, ArrowRight, ArrowUp, ArrowUpRight, Menu, X } from 'lucide-re
 import { ideal, sample } from '../../content/experiments/simulation';
 import { course } from '../../lib/course';
 import { Mark, MotionButton, useMotion } from './ObservatoryFrame';
+import { MusicButton } from './MusicButton';
 import { countPublished, type ObservatoryCounts } from './metrics';
 import OrbitAtlas, { type OrbitSnapshot } from './OrbitAtlas';
 import Atmosphere from './Atmosphere';
@@ -185,6 +186,7 @@ export default function ObservatoryHome({
           <Mark /> TriMap <span>光谱</span>
         </a>
         <div className={s.utilities}>
+          <MusicButton />
           <MotionButton {...motion} />
           <button
             className={s.menu}
