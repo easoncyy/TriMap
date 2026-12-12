@@ -29,6 +29,32 @@ try{
  const visitorB=(await fetch(origin+'/api/atlases')).headers.get('set-cookie').split(';')[0];
  async function postTo(endpoint,body,identity=visitorA){return fetch(origin+endpoint,{method:'POST',headers:{Origin:origin,'Content-Type':'application/json',Cookie:identity},body:JSON.stringify(body)});}
  async function getAtlas(id,identity){return fetch(origin+'/api/atlas?id='+id,{headers:{Cookie:identity}});}
+ const g65=await (await getAtlas('g65',visitorA)).json();
+ assert.equal(g65.meta.ownerName,'浙江大学人工智能课程 G65');
+ assert.equal(g65.meta.title,'TriMap · 光谱');
+ assert.equal(g65.meta.canEdit,false);
+ assert.ok(g65.meta.course.question.includes('杯子'));
+ assert.ok(g65.nodes.some(n=>n.id==='task'));
+ assert.equal(before.meta.course,undefined);
+ assert.equal((await postTo('/api/atlas?id=g65',{action:'draft',nodes:[],relations:[]})).status,401);
+ assert.equal((await postTo('/api/atlases',{action:'metadata',id:'g65',title:'Overwrite'},cookie)).status,403);
+ const copy=await (await postTo('/api/atlases',{action:'create',title:'Copy',ownerName:'Explorer',sourceId:'g65'})).json();
+ assert.equal(copy.atlas.course,undefined);
+ assert.equal(copy.atlas.isPublic,false);
+ assert.equal(copy.atlas.ownerName,'Explorer');
+ const g65Draft=structuredClone(g65.nodes);
+ g65Draft[0].title='Local review';
+ g65Draft[0].extension={review:'待作者复核',referenceIds:['ref-local']};
+ assert.equal((await postTo('/api/atlas?id=g65',{action:'draft',nodes:g65Draft,relations:g65.relations},cookie)).status,400);
+ const research=structuredClone(g65.research);
+ research.references.push({id:'ref-local',type:'other',title:'Fixture',url:'https://example.org/',reading:'未核对'});
+ assert.equal((await postTo('/api/atlas?id=g65',{action:'draft',nodes:g65Draft,relations:g65.relations,research},cookie)).status,200);
+ assert.deepEqual((await (await getAtlas('g65',visitorB)).json()).research,g65.research);
+ assert.equal((await postTo('/api/atlas?id=g65',{action:'publish',reason:'Local only'},cookie)).status,200);
+ const saved=await (await getAtlas('g65',cookie)).json();
+ assert.deepEqual(saved.research,research);
+ assert.equal((await postTo('/api/atlas?id=g65',{action:'restore',id:saved.revisions[0].id},cookie)).status,200);
+ assert.deepEqual((await (await getAtlas('g65',cookie)).json()).draft.research,g65.research);
  const created=await postTo('/api/atlases',{action:'create',title:'Private atlas',ownerName:'Explorer A',sourceId:'official'});assert.equal(created.status,200);const id=(await created.json()).atlas.id;
  assert.equal((await getAtlas(id,visitorA)).status,200);assert.equal((await getAtlas(id,visitorB)).status,404);
  const collection=await fetch(origin+'/api/atlases',{headers:{Cookie:visitorB}}).then(r=>r.json());assert.equal(collection.atlases.some(a=>a.id===id),false);
@@ -53,5 +79,9 @@ try{
  assert.deepEqual(JSON.parse(await readFile(path.join(temp,'store.json'),'utf8')),legacy,'migration must preserve the legacy file');
  server.kill();await new Promise(r=>server.once('exit',r));server=launch();server.stdout.on('data',b=>output+=b);server.stderr.on('data',b=>output+=b);
  let restarted=false;for(let i=0;i<60;i++){try{const r=await getAtlas(id,visitorA);if(r.ok){const persisted=await r.json();assert.equal(persisted.nodes[0].title,'Personal update');assert.equal(persisted.meta.owned,true);restarted=true;break;}}catch{}await new Promise(r=>setTimeout(r,500));}assert.ok(restarted,'SQLite and signed visitor ownership should survive restart');
+ const reloaded=await (await getAtlas('g65',cookie)).json();
+ assert.equal(reloaded.nodes[0].title,'Local review');
+ assert.deepEqual(reloaded.research,research);
+ assert.deepEqual(reloaded.draft.research,g65.research);
  console.log('PASS: SQLite migration, visitor ownership, private/public visibility, cross-visitor write protection, concrete feedback, personal publication, version diff, source isolation, original maintenance flows');
 }finally{server.kill();await new Promise(r=>server.once('exit',r));await rm(temp,{recursive:true,force:true});}

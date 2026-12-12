@@ -1,3 +1,5 @@
+import {course} from '../lib/course';
+
 const maps = [
   {
     lens: 'domain',
@@ -76,16 +78,17 @@ export default function GalaxyGateway() {
       <header className="gateway-header">
         <a href="/" className="gateway-brand" aria-label="光谱首页">
           <span className="brand-prism" />
-          <span>光谱</span>
+          <span>{course.title}</span>
           <i>SPECTRUM ATLAS</i>
         </a>
-        <span className="gateway-edition">具身智能 · 三张活地图</span>
+        <span className="gateway-edition">{course.group}</span>
       </header>
 
       <section className="gateway-intro">
         <p className="gateway-kicker">A LIVING UNIVERSE OF EMBODIED INTELLIGENCE</p>
-        <h1>三片星海，<em>三种观察视角</em></h1>
-        <p className="gateway-lede">选择一片璀璨星群，进入具身智能的一种观察视角。</p>
+        <h1>{course.subtitle}</h1>
+        <p className="gateway-lede">{course.question.split('，').map((phrase,i)=>
+          <span key={phrase}>{i===0?phrase+'，':phrase}</span>)}</p>
       </section>
 
       <section className="gateway-universe" aria-label="选择一片明亮星群进入地图">
@@ -98,7 +101,7 @@ export default function GalaxyGateway() {
           <a
             key={map.lens}
             className={`gateway-map gateway-map--${map.color}`}
-            href={`/map/?lens=${map.lens}&focus=${map.focus}`}
+            href={`/map/?atlas=${course.id}&lens=${map.lens}&focus=${map.focus}`}
             aria-label={`进入${map.title}：${map.subtitle}`}
           >
             <StarCluster seed={index + 1} />

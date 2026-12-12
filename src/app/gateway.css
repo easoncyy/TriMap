@@ -322,3 +322,11 @@
   .gateway-bright-stars,
   .gateway-map-label { transition: none; }
 }
+
+.gateway-lede {font-size:clamp(14px,1.2vw,18px);text-wrap:balance}
+.gateway-intro h1 {text-wrap:balance}
+@media(max-width:520px) {
+  .gateway-edition {letter-spacing:0}
+  .gateway-intro h1 {font-size:clamp(17px,5vw,24px)}
+}
+.gateway-lede span {display:inline-block}

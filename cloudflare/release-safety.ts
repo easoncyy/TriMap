@@ -1,7 +1,7 @@
 import {createHash} from 'node:crypto';
 import type {Store} from '../src/lib/model.ts';
 import {validateGraph} from '../src/lib/model.ts';
-export const contentVersion=(s:Store)=>createHash('sha256').update(JSON.stringify([s.nodes,s.relations,s.draft])).digest('hex');
+export const contentVersion=(s:Store)=>createHash('sha256').update(JSON.stringify([s.nodes,s.relations,s.draft,...(s.research?[s.research]:[])])).digest('hex');
 export async function maintenance(db:any){return !!(await db.prepare("SELECT value FROM settings WHERE key='content_maintenance'").first());}
 export function candidate(current:Store,baseline:Store,target:Store){
  if(current.draft)throw Error('已有草稿，停止更新');

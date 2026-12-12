@@ -8,7 +8,12 @@
     "start": "next start --hostname 127.0.0.1",
     "typecheck": "tsc --noEmit",
     "test": "node --experimental-strip-types --test tests/*.test.ts",
-    "test:integration": "node tests/integration.mjs"
+    "test:integration": "node tests/integration.mjs",
+    "content:validate": "tsx scripts/content.ts validate",
+    "content:report": "tsx scripts/content.ts report",
+    "content:coverage": "tsx scripts/content.ts coverage",
+    "content:links": "tsx scripts/content.ts links",
+    "content:prepare": "tsx scripts/content.ts prepare"
   },
   "dependencies": {
     "@xyflow/react": "^12.0.0",
@@ -16,12 +21,14 @@
     "lucide-react": "^0.468.0",
     "next": "^16.0.0",
     "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+    "react-dom": "^19.0.0",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
+    "tsx": "4.23.15",
     "typescript": "^5.7.0"
   },
   "engines": {
