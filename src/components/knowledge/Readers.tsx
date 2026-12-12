@@ -1,5 +1,6 @@
 'use client';
-import { useState, type ReactNode } from 'react';
+import { useId, useState, type ReactNode } from 'react';
+import type { Reference } from '../../lib/model';
 import { safeHref, type Study, type Visit } from '../research/study';
 import type { Media, StudyNode, StudyEdge } from '../research/catalog';
 
@@ -39,16 +40,68 @@ export function MediaList({ items }: { items?: Media[] }) {
   return items?.map((m, i) => <Illustration key={m.src + i} medium={m} />);
 }
 
+function ReferenceDetails({ item: r, prefix = '' }: { item: Reference; prefix?: string }) {
+  return (
+    <>
+      <Source value={r.url.trim()}>
+        {prefix}
+        {r.title}
+      </Source>
+      <small>{[r.authors?.join('、'), r.year, r.reading].filter(Boolean).join(' · ')}</small>
+    </>
+  );
+}
 export function References({ study, ids }: { study: Study; ids?: string[] }) {
   return study.data.references
     .filter((r) => ids?.includes(r.id))
     .map((r) => (
       <div key={r.id}>
-        <Source value={r.url}>{r.title}</Source>
-        <small>{[r.authors?.join('、'), r.year, r.reading].filter(Boolean).join(' · ')}</small>
+        <ReferenceDetails item={r} />
       </div>
     ));
 }
+
+export function overviewSection(node: StudyNode) {
+  return node.extension?.sections?.find((s) => s.heading.trim() === '一句话理解' && s.body.trim());
+}
+
+type Citation = { value: string; reference?: Reference; ids: string[] };
+export function nodeSources(study: Study, node: StudyNode) {
+  const x = node.extension;
+  const ids = new Set([
+    ...(x?.referenceIds ?? []),
+    ...(x?.sections?.flatMap((s) => s.referenceIds ?? []) ?? []),
+  ]);
+  const sources = new Map<string, Citation>();
+  // Keep fragments and query parameters: they may locate different passages.
+  for (const reference of study.data.references) {
+    if (!ids.has(reference.id)) continue;
+    const value = reference.url.trim();
+    const key = safeHref(value) ?? value;
+    const existing = sources.get(key);
+    if (existing) existing.ids.push(reference.id);
+    else sources.set(key, { value, reference, ids: [reference.id] });
+  }
+  for (const raw of node.sources) {
+    const value = raw.trim();
+    const key = safeHref(value, true) ?? value;
+    if (value && !sources.has(key)) sources.set(key, { value, ids: [] });
+  }
+  return [...sources.values()];
+}
+
+export function SourceList({ sources, prefix }: { sources: Citation[]; prefix?: string }) {
+  return sources.map(({ value, reference }, index) => (
+    <div key={value} id={prefix && prefix + index}>
+      {reference ? (
+        <ReferenceDetails item={reference} prefix={prefix ? '[' + (index + 1) + '] ' : ''} />
+      ) : (
+        <Source value={value} />
+      )}
+    </div>
+  ));
+}
+
 export function Nodes({ study, onVisit, ids, region }: { ids?: string[]; region?: string[] } & Navigation) {
   return ids?.map((id) =>
     study.byId.has(id) ? (
@@ -199,6 +252,25 @@ export function KnowledgeReader({
   ...nav
 }: { node: StudyNode; onCompare: () => void } & Navigation) {
   const x = n.extension;
+  const overview = overviewSection(n);
+  const summary = overview?.body ?? n.summary;
+  const sources = nodeSources(nav.study, n);
+  const prefix = useId() + '-source-';
+  const citations = (ids?: string[]) =>
+    ids?.length
+      ? sources.map(
+          (source, i) =>
+            source.ids.some((id) => ids.includes(id)) && (
+              <a
+                key={i}
+                href={'#' + prefix + i}
+                aria-label={'来源 ' + (i + 1) + ' · ' + source.reference?.title}
+              >
+                来源 [{i + 1}]
+              </a>
+            ),
+        )
+      : null;
   const paragraphs = n.body.split(/\n\n+/);
   const segmented = paragraphs.length > 1 && paragraphs.every((p) => /^[^：\n]{1,18}：/.test(p));
   return (
@@ -206,9 +278,11 @@ export function KnowledgeReader({
       <small>
         {[x?.nameEn, x?.difficulty, x?.minutes && x.minutes + ' 分钟', x?.review].filter(Boolean).join(' · ')}
       </small>
-      {n.summary && (
+      {summary && (
         <Section title="30 秒概览">
-          <p>{n.summary}</p>
+          <p>{summary}</p>
+          <MediaList items={overview?.media} />
+          {citations(overview?.referenceIds)}
         </Section>
       )}
       <button onClick={onCompare}>加入比较</button>
@@ -222,13 +296,16 @@ export function KnowledgeReader({
       <TextList title="输出" items={x?.outputs} />
       <TextList title="实际案例" items={x?.applications} />
       <MediaList items={x?.media} />
-      {x?.sections?.map((s, i) => (
-        <Section key={i} title={s.heading}>
-          <SectionBody {...s} />
-          <MediaList items={s.media} />
-          <References study={nav.study} ids={s.referenceIds} />
-        </Section>
-      ))}
+      {x?.sections?.map(
+        (s, i) =>
+          s !== overview && (
+            <Section key={i} title={s.heading}>
+              <SectionBody {...s} />
+              <MediaList items={s.media} />
+              {citations(s.referenceIds)}
+            </Section>
+          ),
+      )}
       <TextList title="局限与失败条件" items={x?.limitations} />
       {!x?.sections?.length &&
         n.body.trim() &&
@@ -245,11 +322,6 @@ export function KnowledgeReader({
         ) : (
           <p className="body-text">{n.body}</p>
         ))}
-      {!!x?.referenceIds?.length && (
-        <Section title="论文与资料">
-          <References study={nav.study} ids={x.referenceIds} />
-        </Section>
-      )}
       {!!x?.claimIds?.length && (
         <Section title="研究分析">
           <Claims {...nav} ids={x.claimIds} />
@@ -257,11 +329,9 @@ export function KnowledgeReader({
       )}
       <Related {...nav} ids={[n.id]} item={x} />
       <div data-sources="">
-        {!!n.sources.length && (
+        {!!sources.length && (
           <Section title="来源与依据">
-            {n.sources.map((s, i) => (
-              <Source key={i} value={s} />
-            ))}
+            <SourceList sources={sources} prefix={prefix} />
           </Section>
         )}
       </div>

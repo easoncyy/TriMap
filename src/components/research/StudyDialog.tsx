@@ -20,7 +20,9 @@ import {
   Nodes,
   References,
   Section,
-  Source,
+  SourceList,
+  nodeSources,
+  overviewSection,
   type Navigation,
 } from '../knowledge/Readers';
 
@@ -191,7 +193,7 @@ function Comparison({ study, pair, onPair, onVisit }: Navigation & PickPair) {
           {row('概览', (n) => (
             <>
               <button onClick={() => onVisit({ kind: 'node', id: n.id })}>{n.title}</button>
-              <p>{n.summary || n.body}</p>
+              <p>{overviewSection(n)?.body || n.summary || n.body}</p>
             </>
           ))}
           {row('输入', (n) => n.extension?.inputs?.join('、'))}
@@ -221,17 +223,8 @@ function Comparison({ study, pair, onPair, onVisit }: Navigation & PickPair) {
           )}
           {row('研究依据', (n) => (
             <>
-              <References
-                study={study}
-                ids={[
-                  ...(n.extension?.referenceIds ?? []),
-                  ...(n.extension?.sections?.flatMap((s) => s.referenceIds ?? []) ?? []),
-                ]}
-              />
+              <SourceList sources={nodeSources(study, n)} />
               <Claims study={study} onVisit={onVisit} ids={n.extension?.claimIds} />
-              {n.sources.map((s, i) => (
-                <Source key={i} value={s} />
-              ))}
             </>
           ))}
         </>
