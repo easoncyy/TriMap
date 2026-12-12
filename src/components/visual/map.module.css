@@ -1,0 +1,325 @@
+.frame {
+  position: relative;
+}
+.tools {
+  position: absolute;
+  right: 12px;
+  top: 4px;
+  z-index: 10;
+  height: 44px;
+  width: 44px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border-color: transparent;
+}
+.tools[aria-expanded='true'] {
+  background: var(--atlas-raised);
+  color: var(--atlas-source-gold);
+}
+.frame :global(.studio.observatory-workspace) {
+  --type-graph: 'IBM Plex Sans SC', var(--obs-ui);
+  --type-explorer: var(--obs-ui);
+  --type-body: var(--obs-ui);
+  --type-ui: var(--obs-ui);
+  --type-graph-size: 17px;
+  --type-graph-focus: 18px;
+  --type-meta-size: 14px;
+  --atlas-line: #223449;
+  --atlas-reading: #101925;
+  --atlas-reading-ink: var(--atlas-ink);
+  --atlas-reading-muted: var(--atlas-muted);
+  --atlas-reading-line: #32465c;
+}
+.frame :global(.studio.observatory-workspace .topbar) {
+  padding: 0 64px 0 20px;
+  height: 52px;
+  min-height: 52px;
+}
+.frame :global(.studio .brand small),
+.frame :global(.studio .local-dot) {
+  display: none;
+}
+.frame[data-tools='false']
+  :global(.studio .header-actions > :is(.icon-button, .role-button:nth-last-child(-n + 4))),
+.frame[data-tools='false'] :global(.studio .atlas-banner.course-banner) {
+  display: none;
+}
+.frame[data-tools='true'] :global(.studio .header-actions) {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.frame[data-tools='true'] :global(.studio .topbar) {
+  height: auto;
+}
+.frame :global(.studio.observatory-workspace .atlas-banner) {
+  min-height: 0;
+  padding: 6px 18px;
+}
+.frame :global(.studio.observatory-workspace .atlas-banner h1) {
+  font: 400 20px var(--obs-display);
+}
+.frame :global(.studio.observatory-workspace .course-topic) {
+  font-size: 14px;
+}
+.frame :global(.studio.observatory-workspace .course-topic small) {
+  display: none;
+}
+.frame :global(.studio.observatory-workspace .lens-tab) {
+  min-height: 42px;
+  gap: 10px;
+  padding-block: 4px;
+}
+.frame :global(.studio.observatory-workspace .lens-tab strong) {
+  font: 500 16px var(--obs-ui);
+  color: var(--tab-color);
+}
+.frame :global(.studio.observatory-workspace .lens-tab small) {
+  display: none;
+}
+.frame :global(.studio.observatory-workspace .lens-number) {
+  font: 13px var(--obs-mono);
+}
+.frame :global(.studio.observatory-workspace .lens-tab.active) {
+  background: color-mix(in srgb, var(--tab-color) 7%, transparent) !important;
+}
+.frame :global(.studio.observatory-workspace .canvas-toolbar) {
+  min-height: 42px;
+  padding-block: 2px;
+}
+.frame :global(.studio.observatory-workspace .spectrum-tools) {
+  padding-block: 5px;
+}
+.frame :global(.studio.observatory-workspace .graph-host) {
+  background: #070d16 var(--obs-sky) center/cover;
+}
+.frame :global(.studio.observatory-workspace .graph-host::after) {
+  opacity: 0.08;
+}
+.frame :global(.sky-depth) {
+  opacity: 0.14;
+}
+.frame :global(.cursor-bloom) {
+  opacity: 0.22;
+}
+.frame :global(.studio .graph-host .graph-label) {
+  background: #08121eeb;
+  color: #ecf6ff;
+  border-radius: 3px;
+  padding: 3px 6px;
+}
+.frame :global(.studio .graph-host .graph-label strong) {
+  letter-spacing: 0;
+  font-weight: 500;
+}
+.frame :global(.studio .graph-host .selected.knowledge-node .graph-label) {
+  background: #1a2d3e;
+  box-shadow:
+    0 0 0 1px var(--lens),
+    0 2px 12px #050910;
+}
+.frame :global(.studio .graph-host .selected.knowledge-node .graph-label strong) {
+  color: white;
+}
+.frame :global(.studio .graph-host .graph-label .node-kind) {
+  color: #bfd6e3;
+}
+.frame :global(.studio .graph-host .react-flow__edge-path) {
+  opacity: 0.66;
+}
+.crystal {
+  color: var(--node-color, var(--atlas-lens-domain));
+}
+.crystal[data-material='source'] {
+  color: var(--atlas-source-gold);
+}
+.crystal[data-material='question'] {
+  color: var(--atlas-question);
+}
+.crystal[data-material='experiment'] {
+  color: var(--atlas-evidence);
+}
+.frame :global(.graph-host .optical-node.selected) .crystal {
+  filter: drop-shadow(0 0 7px currentColor);
+}
+.trace[data-backward='true'] {
+  --ray-start: -1;
+}
+.frame .trace[data-phase] :global(.react-flow__edge-path) {
+  stroke: var(--lens) !important;
+  opacity: 1 !important;
+  stroke-opacity: 1 !important;
+  stroke-width: 1.8px !important;
+  animation: ignite 0.22s ease-out backwards;
+  animation-delay: inherit;
+}
+@keyframes ignite {
+  from {
+    stroke-dasharray: 1;
+    stroke-dashoffset: var(--ray-start, 1);
+  }
+  to {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 0;
+  }
+}
+.frame:has(:global([data-sky-paused='true'])) .trace :global(path),
+.frame:has(:global([data-sky-paused='true'])) :global(.gel-sweep) {
+  animation: none !important;
+}
+.frame :global(.studio .gel-sweep) {
+  animation: refract 0.52s var(--obs-ease) both;
+  pointer-events: none;
+}
+@keyframes refract {
+  0% {
+    opacity: 0;
+    translate: -40% 0;
+  }
+  35% {
+    opacity: 0.3;
+  }
+  100% {
+    opacity: 0;
+    translate: 60% 0;
+  }
+}
+@media (max-width: 767px) {
+  .frame :global(.studio.observatory-workspace .topbar) {
+    padding: 0 51px 0 10px;
+  }
+  .tools {
+    right: 4px;
+  }
+  .frame :global(.studio.observatory-workspace .lens-tab strong) {
+    font-size: 14px;
+  }
+  .frame[data-tools='true'] :global(.studio .atlas-banner > div:last-child) {
+    display: flex;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .frame .trace :global(path),
+  .frame :global(.studio .gel-sweep) {
+    animation: none;
+  }
+}
+/* React Flow must sit above the optical renderer even with split CSS bundles. */
+.frame :global(.studio.observatory-workspace .graph-host .react-flow) {
+  z-index: 2 !important;
+}
+.frame :global(.studio.observatory-workspace .graph-host::after) {
+  opacity: 0.09 !important;
+}
+.frame :global(.studio.observatory-workspace .graph-host) {
+  background-image: linear-gradient(#060d16a8, #060d16b0), var(--obs-sky);
+}
+.frame :global(.graph-host [data-main='true'] .react-flow__edge-path) {
+  opacity: 0.86;
+  stroke: var(--lens) !important;
+  stroke-opacity: 0.73;
+  stroke-width: 1.45px !important;
+}
+.frame :global(.graph-host[data-overview='true'] [data-main='false'] .react-flow__edge-path) {
+  opacity: 0.65;
+}
+.frame :global(.graph-host[data-overview='true'] [data-level='cluster'] .graph-label strong) {
+  color: #aeeaf0;
+}
+.frame
+  :global(
+    .graph-host[data-overview='true']
+      .optical-node:not(.selected):not(.light-source):not([data-level])
+      .prism-shape
+  ) {
+  opacity: 0.74;
+}
+.frame :global(.graph-host[data-overview='true'] [data-level='near'] .graph-label strong) {
+  color: #f2f9ff;
+}
+.frame :global(.graph-host[data-overview='true'] .selected .graph-label .node-kind) {
+  display: none !important;
+}
+.frame :global(.graph-host[data-detail='true'] .graph-label strong) {
+  font-size: 15px;
+}
+.frame :global(.graph-host .routing-mirror .mirror-shape) {
+  filter: drop-shadow(0 0 2px #c8dbf2);
+}
+.frame:has(
+    :global(.is-immersive),
+    :global(.reading-full),
+    :global(.modal),
+    :global(.sidebar[role='dialog']:not([hidden]))
+  )
+  .tools {
+  display: none;
+}
+.frame :global(.studio .graph-host .overview-note) {
+  color: var(--atlas-muted);
+  background: #0c1723c7;
+  width: fit-content;
+}
+.frame :global(.studio.observatory-workspace .sidebar) {
+  background: var(--atlas-chrome);
+}
+.frame :global(.studio .sidebar .side-item.chosen) {
+  background: #122837;
+  color: var(--atlas-ink);
+}
+.frame :global(.studio .graph-host .react-flow__controls) {
+  z-index: 6;
+}
+.frame :global(.studio.observatory-workspace .graph-host .react-flow__node:focus-visible .graph-label),
+.frame :global(.studio .graph-host .routing-mirror .mirror-fold:focus-visible) {
+  outline: 2px solid var(--atlas-focus);
+  outline-offset: 3px;
+}
+.frame :global(.studio .graph-host .react-flow__edge:focus-visible .react-flow__edge-path) {
+  stroke: var(--atlas-focus) !important;
+  stroke-width: 3px !important;
+}
+.frame :global(.graph-host[data-overview='false'][data-detail='false'] [data-level] .graph-label strong) {
+  font-weight: 600;
+}
+@media (update: slow) {
+  .frame .trace :global(path),
+  .frame :global(.studio .gel-sweep) {
+    animation: none !important;
+  }
+  .frame :global(.graph-host .crystal) {
+    filter: none;
+  }
+}
+/* Use the host's inverse zoom. Non-scaling strokes break at tiny SVG scales on some GPUs. */
+.frame :global(.studio.observatory-workspace .graph-host[data-overview='true'] .react-flow__edge-path) {
+  vector-effect: none;
+  stroke-width: calc(1.1px * var(--label-scale, 1)) !important;
+}
+.frame
+  :global(
+    .studio.observatory-workspace .graph-host[data-overview='true'] [data-main='true'] .react-flow__edge-path
+  ) {
+  stroke-width: calc(1.65px * var(--label-scale, 1)) !important;
+  stroke-opacity: 0.8;
+}
+.frame
+  :global(
+    .studio.observatory-workspace .graph-host[data-overview='true'] [data-level='cluster'] .prism-shape
+  ) {
+  filter: brightness(1.3);
+}
+.frame :global(.graph-host[data-overview='true'] .react-flow__node-mirror:not(.selected) .mirror-shape) {
+  opacity: 0.78;
+}
+.frame :global(.knowledge-node[data-added='true'] .prism-shape) {
+  animation: newCrystal 1.35s var(--obs-ease);
+}
+@keyframes newCrystal {
+  from {
+    filter: brightness(1.7) drop-shadow(0 0 14px var(--atlas-evidence));
+  }
+}
+.frame:has(:global([data-sky-paused='true'])) :global(.knowledge-node .prism-shape) {
+  animation: none;
+}
