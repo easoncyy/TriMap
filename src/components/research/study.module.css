@@ -17,7 +17,7 @@
 .journey button,
 .region button,
 .reader button,
-.dialog:not([data-laboratory]) button,
+.dialog:where(:not([data-laboratory])) button,
 .dialog > div > nav button,
 .dialog > div > header button,
 .full button {
@@ -26,11 +26,16 @@
   justify-content: center;
   gap: 6px;
   border: 1px solid var(--atlas-line);
-  border-radius: var(--atlas-radius, 5px);
+  border-radius: 8px;
   background: transparent;
   color: inherit;
   padding: 6px 12px;
-  min-height: 38px;
+  min-height: 40px;
+  transition:
+    background 0.18s,
+    border-color 0.18s,
+    color 0.18s,
+    transform 0.18s;
   cursor: pointer;
   font-size: 14px;
   line-height: 1.45;
@@ -42,43 +47,109 @@
   white-space: nowrap;
 }
 .journey,
+.region,
+.dialog,
+.reader {
+  --atlas-line: #3b415b;
+  --atlas-reading-line: #adbfff2b;
+  --atlas-reading: #101220;
+  --atlas-reading-ink: #f4f4fa;
+  --atlas-reading-muted: #aab3ca;
+  --highlight: var(--atlas-lens-domain);
+  --hover: #b5c6ff14;
+  --ui: var(--obs-ui, system-ui, 'PingFang SC', sans-serif);
+  --mono: var(--obs-mono, ui-monospace, monospace);
+  --ease: var(--obs-ease, cubic-bezier(0.18, 0.74, 0.26, 1));
+  font-family: var(--ui);
+  font-variant-numeric: tabular-nums;
+  scrollbar-color: #464e69 transparent;
+  scrollbar-width: thin;
+}
+.journey,
 .region {
-  background: var(--atlas-chrome);
-  color: var(--atlas-ink);
-  border-bottom: 1px solid var(--atlas-line);
-  padding: 10px clamp(12px, 3vw, 40px);
-  max-height: 34dvh;
+  background: var(--atlas-reading);
+  color: var(--atlas-reading-ink);
+  border-bottom: 1px solid var(--atlas-reading-line);
+  padding: 10px clamp(12px, 2vw, 36px);
+  max-height: 36dvh;
   overflow: auto;
   flex: none;
   font-size: 14px;
   line-height: 1.65;
   overscroll-behavior: contain;
 }
+.journey {
+  background:
+    linear-gradient(105deg, #101220 36%, #101220a6),
+    url('/visual/veil.webp') 60% 45% / cover;
+}
 .journey header strong {
   color: var(--lens);
-  font-size: 16px;
+  font-size: 17px;
+}
+.journey header select {
+  width: auto;
+  max-width: 45%;
+  margin-left: 6px;
+  padding: 6px;
+  color: var(--atlas-ink);
+  border: 1px solid var(--atlas-reading-line);
+  background-color: #0a0c17;
+  cursor: pointer;
 }
 .journey header button,
 .dialog > div > header button {
   margin-left: auto;
+  border-color: transparent;
+  color: var(--atlas-reading-muted);
 }
 .journey progress {
+  appearance: none;
   display: block;
   width: 100%;
-  height: 4px;
+  height: 2px;
   accent-color: var(--lens);
-  margin: 5px 0 10px;
+  margin: 6px 0 10px;
+}
+.journey progress::-webkit-progress-bar {
+  background: var(--atlas-reading-line);
+}
+.journey progress::-webkit-progress-value {
+  background: var(--lens);
+  transition: width 320ms var(--ease);
 }
 .journey p,
 .journey footer {
-  margin: 5px 0 0;
+  margin: 3px 0 0;
 }
 .journey small {
-  color: var(--atlas-muted);
+  color: var(--atlas-reading-muted);
   margin-left: auto;
 }
 .journey :global(.study-prompt) {
-  color: var(--atlas-focus);
+  color: var(--atlas-source-gold);
+}
+.journey footer button {
+  flex: none;
+}
+@media (min-width: 1050px) {
+  .journey {
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(420px, 1fr);
+    column-gap: 24px;
+    align-items: center;
+  }
+  .journey > :is(header, progress) {
+    grid-column: 1/-1;
+  }
+  .journey footer {
+    justify-content: flex-end;
+    margin: 0;
+  }
+  .journey footer small {
+    width: 100%;
+    text-align: right;
+  }
 }
 .lit {
   filter: drop-shadow(0 0 7px var(--lens));
@@ -94,47 +165,176 @@
   position: fixed;
   inset: 0;
   margin: auto;
-  max-height: 92dvh;
-  width: min(740px, 95vw);
+  height: min(820px, 92dvh);
+  max-height: 100dvh;
+  width: min(1000px, 94vw);
   max-width: 100vw;
   background: var(--atlas-reading);
   color: var(--atlas-reading-ink);
   padding: 0;
   border: 1px solid var(--atlas-line);
-  border-radius: 10px;
+  border-radius: 18px;
   font: inherit;
+  font-family: var(--ui);
   color-scheme: dark;
   line-height: 1.75;
   overscroll-behavior: contain;
+  box-shadow: 0 40px 120px #0008;
+}
+.dialog {
+  --pad: clamp(16px, 3vw, 40px);
+  overflow: hidden;
 }
 .dialog::backdrop,
 .full::backdrop {
-  background: #03080dc4;
+  background: #03040bc7;
+  backdrop-filter: blur(5px);
 }
 .dialog > div {
-  display: flex;
-  flex-direction: column;
-  max-height: 90dvh;
-}
-.dialog > div > header,
-.dialog > div > nav,
-.dialog :global(.study-body) {
-  padding: 14px clamp(14px, 4vw, 28px);
+  display: grid;
+  grid-template-columns: clamp(148px, 15vw, 198px) minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100%;
 }
 .dialog > div > header {
-  padding-bottom: 4px;
+  grid-column: 1/-1;
+  padding: 14px 22px 14px 28px;
+  gap: 14px;
+  flex-wrap: nowrap;
+  background:
+    linear-gradient(95deg, #101220 16%, #0b10207a),
+    url('/visual/veil.webp') 60% 48% / cover;
+  border-bottom: 1px solid var(--atlas-reading-line);
+}
+.dialog > div > header > svg {
+  color: var(--highlight);
+}
+.dialog > div > header span {
+  font:
+    italic 20px 'Bodoni Moda',
+    Georgia,
+    serif;
+  color: var(--atlas-reading-muted);
+  align-self: center;
 }
 .dialog > div > header button {
   width: 44px;
+  height: 44px;
+  padding: 0;
+  background: #090b18aa;
+  border-radius: 50%;
 }
 .dialog > div > nav {
-  border-bottom: 1px solid var(--atlas-line);
+  flex-flow: column nowrap;
+  align-items: stretch;
+  padding: 24px 12px;
+  background: linear-gradient(165deg, #0d101e, #080914);
+  border-right: 1px solid var(--atlas-reading-line);
+  overflow: auto;
+}
+@media (min-width: 768px) and (min-height: 620px) {
+  .dialog > div > nav::after {
+    content: '';
+    margin: auto -12px -24px;
+    height: min(260px, 32dvh);
+    opacity: 0.65;
+    background:
+      url('/visual/luna.webp') left 28px bottom -122px / 252px auto no-repeat,
+      url('/visual/stars.webp') 65% 66%/750px auto;
+    mask-image: linear-gradient(transparent, black 70%);
+    pointer-events: none;
+  }
+}
+.dialog > div > nav button {
+  border-color: transparent;
+  justify-content: flex-start;
+  padding-left: clamp(12px, 1.5vw, 22px);
+  min-height: 46px;
+  color: var(--atlas-reading-muted);
+  gap: 12px;
+  font-size: 15px;
+}
+.dialog > div > nav button[aria-pressed='true'] {
+  color: var(--highlight);
+  background: #a7bbff17;
 }
 .dialog :global(.study-body) {
   overflow: auto;
   min-height: 0;
-  scroll-padding: 14px;
+  padding: 24px var(--pad) 40px;
+  scroll-padding: 16px;
   overscroll-behavior: contain;
+  scrollbar-color: inherit;
+  scrollbar-width: thin;
+}
+.dialog[data-study-view='journeys'] :global(.study-body) {
+  padding-block: 0;
+  display: flex;
+  flex-direction: column;
+}
+.dialog[data-study-view='search'] :global(.study-body) {
+  padding-top: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.dialog [role='listbox'] {
+  overflow: auto;
+  min-height: 0;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+@media (max-height: 480px) {
+  .dialog[data-study-view='search'] :global(.study-body) {
+    display: block;
+    overflow: auto;
+  }
+}
+.dialog .search {
+  flex: none;
+  padding-block: 18px 8px;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 8px;
+}
+.dialog .search label,
+.search div {
+  grid-column: 1/-1;
+}
+.dialog .search div {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: #070914;
+  border: 1px solid var(--atlas-line);
+  border-radius: 10px;
+  padding: 0 12px;
+}
+.dialog .search div:focus-within {
+  border-color: var(--highlight);
+}
+.dialog .search div > svg {
+  flex: none;
+  color: var(--highlight);
+}
+.dialog[data-study-view] .search input[role='combobox'] {
+  margin: 0;
+  border: none;
+  background: none;
+  box-shadow: none;
+  outline: none;
+  padding: 12px 4px;
+}
+.dialog .search :is(p, span) {
+  margin: 0;
+  font-size: 13px;
+  color: var(--atlas-reading-muted);
+}
+.dialog .search div button {
+  border-color: transparent;
+  padding: 0;
+  width: 40px;
 }
 .dialog:not([data-laboratory]) article,
 .reader section,
@@ -149,18 +349,22 @@
   margin-top: 0;
   padding-top: 0;
 }
-.dialog h2,
-.full h2 {
-  font-size: 22px;
-  line-height: 1.4;
+.dialog > div > header h2,
+.reader .full h2 {
+  font: 600 24px/1.4 var(--ui);
   margin: 0;
+  letter-spacing: 0.01em;
 }
-.dialog h3,
-.reader h3 {
-  font-size: 16px;
-  margin: 0 0 5px;
-  color: inherit;
+.dialog[data-study-view] h3,
+.reader [data-reading-section] h3 {
+  font: 550 17px/1.6 var(--ui);
+  margin: 0 0 6px;
+  color: var(--atlas-reading-ink);
   letter-spacing: 0;
+}
+.reader [data-reading-section] h3,
+.dialog[data-study-view] [data-research-record] h3 {
+  color: var(--highlight);
 }
 .dialog p,
 .reader p,
@@ -168,7 +372,8 @@
   font-size: 15px;
   line-height: 1.85;
   white-space: pre-wrap;
-  color: inherit;
+  color: #d8ddec;
+  max-width: 42em;
   margin: 6px 0 12px;
 }
 .reader,
@@ -211,21 +416,176 @@
   padding: 8px 10px;
   font-size: 16px;
 }
-.dialog button[role='option'] {
+.dialog:not([data-laboratory]) :global(.study-body) button[role='option'] {
   display: grid;
-  grid-template-columns: 85px 1fr;
+  grid-template-columns: 85px 1fr 18px;
+  margin: 0;
+  text-align: left;
+  font-size: 15px;
   width: 100%;
   padding: 10px;
   border-color: transparent;
   min-height: 44px;
 }
-.dialog button[role='option'][aria-selected='true'],
-.dialog > div > nav button[aria-pressed='true'],
+.dialog:not([data-laboratory]) :global(.study-body) button:is([aria-selected='true'], [aria-pressed='true']) {
+  color: var(--atlas-reading-ink);
+  border-color: #a7bbff69;
+  background: #a7bbff14;
+}
 .journey :global(.study-primary),
 .dialog :global(.study-primary) {
-  color: var(--atlas-ink);
-  border-color: var(--lens);
-  background: color-mix(in srgb, var(--lens) 14%, var(--atlas-chrome));
+  background: var(--highlight);
+  color: #090b18;
+  border-color: transparent;
+}
+.dialog .route {
+  display: grid;
+  grid-template-columns: minmax(90px, 16%) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: clamp(12px, 1.7vw, 24px);
+}
+.dialog:not([data-laboratory]) article.route {
+  margin: 0;
+  padding: 21px 0;
+  flex: 1 0 auto;
+}
+.dialog[data-study-view] .route h3 {
+  font-size: 20px;
+  margin: 2px 0 1px;
+}
+.dialog .route p {
+  font-size: 14px;
+  color: var(--atlas-reading-muted);
+  margin: 0;
+  line-height: 1.65;
+}
+.dialog .route small {
+  font: 12px/1.55 var(--mono);
+  color: var(--highlight);
+}
+.dialog .route div:last-child {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+.dialog .chart {
+  color: #6b799f;
+  width: 100%;
+  height: auto;
+}
+.dialog .chart g {
+  transition: filter 0.32s;
+}
+.dialog .route :is(h3, button) {
+  transition:
+    color 0.18s,
+    border-color 0.18s,
+    background 0.18s;
+}
+.dialog .route:is(:hover, :focus-within) h3 {
+  color: var(--highlight);
+}
+.dialog .chart polyline:last-of-type {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset 0.5s var(--ease);
+}
+.dialog .route:is(:hover, :focus-within) polyline:last-of-type {
+  stroke-dashoffset: 0;
+}
+.dialog .route div:last-child button {
+  margin-right: 0;
+  min-height: 44px;
+}
+.dialog .route:is(:hover, :focus-within) .chart g {
+  filter: drop-shadow(0 0 4px #a7bbff);
+}
+.dialog .route button svg {
+  transition: transform 0.2s var(--ease);
+}
+.dialog .route button:enabled:hover svg {
+  transform: translateX(3px);
+}
+.dialog .filter {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  padding-block: 22px;
+}
+.dialog .filter label {
+  flex: 1;
+  min-width: 0;
+}
+.dialog[data-study-view] .filter label select,
+.dialog:not([data-laboratory]) :global(.study-body) .filter button {
+  margin: 4px 0 0;
+  min-height: 46px;
+}
+.dialog .filter button {
+  flex: none;
+}
+.dialog :global(.study-body) > details {
+  border-bottom: 1px solid var(--atlas-reading-line);
+}
+.dialog :global(.study-body) > details > summary {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  padding-block: 14px;
+  font-size: 17px;
+  gap: 12px;
+  list-style: none;
+}
+.dialog :global(.study-body) > details > summary:hover {
+  color: var(--highlight);
+}
+.dialog summary::-webkit-details-marker {
+  display: none;
+}
+.dialog summary svg {
+  color: var(--highlight);
+}
+.dialog summary svg:last-child {
+  margin-left: auto;
+  transition: transform 0.22s;
+}
+.dialog details[open] summary svg:last-child {
+  transform: rotate(180deg);
+}
+.dialog details[open] {
+  padding-bottom: 12px;
+}
+.dialog:not([data-laboratory]) article[data-research-record] {
+  position: relative;
+  padding: 6px 0 24px 24px;
+  margin: 0 0 0 6px;
+  border-top: 0;
+  border-left: 1px solid var(--atlas-line);
+}
+.dialog [data-research-record]::before {
+  content: '';
+  position: absolute;
+  left: -5px;
+  top: 11px;
+  width: 9px;
+  height: 9px;
+  background: var(--atlas-source-gold);
+  rotate: 45deg;
+}
+.dialog [data-research-record] > small {
+  margin-bottom: 10px;
+  color: var(--atlas-source-gold);
+  font-family: var(--mono);
+}
+.dialog [data-research-record] > section {
+  margin: 12px 0;
+}
+.dialog [data-compare] > :global(.study-columns) {
+  margin-top: 20px;
+}
+.dialog [data-compare] section :global(.study-columns) > div {
+  padding-left: 12px;
+  border-left: 2px solid var(--atlas-line);
 }
 .dialog :global(.study-columns) {
   display: grid;
@@ -267,21 +627,108 @@
   border-radius: 0;
   overflow: auto;
 }
-.full article,
-.full > div {
-  max-width: 750px;
-  margin: auto;
-  padding: 16px 24px 48px;
+.reader .full {
+  background: radial-gradient(ellipse 65% 70% at 0 0, #202b49a3, transparent), #0b0d18;
+  scroll-padding-top: 84px;
 }
-.full > div {
+.full > header {
+  display: flex;
+  align-items: center;
+  gap: 18px;
   position: sticky;
   top: 0;
-  background: inherit;
-  padding-bottom: 8px;
+  z-index: 1;
+  padding: 8px 3vw;
+  background: #0b0d18f5;
+  border-bottom: 1px solid var(--atlas-reading-line);
 }
-.full article p {
+.full > header button {
+  flex: none;
+}
+.full > header span {
+  font-size: 15px;
+  color: var(--atlas-reading-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.paper {
+  display: grid;
+  grid-template-columns: minmax(144px, 1fr) minmax(0, 680px);
+  gap: clamp(22px, 5vw, 88px);
+  max-width: 1060px;
+  margin: auto;
+  align-items: start;
+  padding: 48px 28px;
+}
+.paper > article {
+  padding-bottom: max(35dvh, calc(100dvh - 260px));
+}
+.full .chapters {
+  position: sticky;
+  top: 94px;
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - 120px);
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.full .chapters button {
+  flex: none;
+  border: 0;
+  border-left: 1px solid var(--atlas-line);
+  border-radius: 0;
+  margin: 0;
+  justify-content: flex-start;
+  padding: 6px 14px;
+  color: var(--atlas-reading-muted);
+}
+.full .chapters button:focus-visible {
+  outline-offset: -2px;
+}
+.full .chapters button[aria-current] {
+  border-color: var(--highlight);
+  color: var(--highlight);
+  background: linear-gradient(90deg, #a7bbff17, transparent);
+}
+.reader .full article h2 {
+  font: 550 clamp(28px, 2.6vw, 38px) / 1.4 var(--ui);
+  margin: 6px 0 10px;
+}
+.reader .full article h3 {
+  font: 550 19px/1.6 var(--ui);
+}
+.reader .full article p {
   font-size: 17px;
-  line-height: 2;
+  line-height: 1.95;
+}
+.reader .full article section {
+  margin-top: 26px;
+  padding-top: 18px;
+}
+.reader .full article :target {
+  background: #a7bbff1a;
+}
+.reader .full article [data-reading-section]:focus-visible {
+  outline: 2px solid var(--atlas-focus);
+  outline-offset: 6px;
+  border-radius: 5px;
+}
+.reader .full article [data-reading-section]:focus-visible h3 {
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+.reader [data-sources] > section > div {
+  padding-bottom: 12px;
+}
+.reader a[href^='#'] {
+  display: inline-flex;
+  align-items: center;
+  font-size: 14px;
+  margin-right: 12px;
+}
+.reader .enlarge {
+  margin-block: 4px 12px;
 }
 :is(.controls, .journey, .region, .reader, .dialog) button:disabled {
   opacity: 0.5;
@@ -293,9 +740,12 @@
 }
 :is(.controls, .journey, .region, .reader, .dialog) button:enabled:hover {
   border-color: var(--atlas-focus);
-  background: var(--atlas-raised);
+  background: var(--hover, var(--atlas-raised));
 }
 @media (max-width: 1100px) {
+  .controls button:is([data-study-entry='lab'], [data-study-entry='research']) {
+    display: none;
+  }
   .controls button {
     padding: 5px 7px;
   }
@@ -312,17 +762,125 @@
     border: none;
   }
   .dialog > div {
-    max-height: 100dvh;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr);
     padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
   }
-  .dialog > div > nav {
-    gap: 4px;
-    padding-top: 6px;
-    padding-bottom: 6px;
+  .dialog > div > header {
+    padding: 6px 12px 6px 18px;
+    gap: 9px;
   }
-  .dialog > div > nav button {
-    flex: 1 1 auto;
+  .dialog > div > header h2 {
+    font-size: 20px;
+  }
+  .dialog > div > header span {
+    font-size: 16px;
+  }
+  .dialog > div > nav {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    padding: 0;
+    gap: 0;
+    border-right: 0;
+    border-bottom: 1px solid var(--atlas-reading-line);
+  }
+  .dialog[data-study-view] > div > nav button {
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    font-size: clamp(12px, 3.3vw, 14px);
+    border-radius: 0;
+    padding: 8px 0;
+  }
+  .dialog[data-study-view] .route {
+    grid-template-columns: 1fr auto;
+    gap: 12px;
+    padding-block: 17px;
+  }
+  .dialog .chart {
+    display: none;
+  }
+  .dialog[data-study-view] .route h3 {
+    font-size: 17px;
+  }
+  .dialog .route p {
+    font-size: 13px;
+  }
+  .dialog .route button svg {
+    display: none;
+  }
+  .dialog[data-study-view] :global(.study-body) button {
+    min-height: 44px;
+  }
+  .dialog .search span {
+    display: none;
+  }
+  .dialog .search {
+    grid-template-columns: 1fr;
+    padding-top: 12px;
+  }
+  .dialog .search label {
+    font-size: 13px;
+  }
+  .dialog:not([data-laboratory]) :global(.study-body) button[role='option'] {
+    grid-template-columns: 70px 1fr 16px;
     padding-inline: 6px;
+  }
+  .dialog :global(.study-columns) {
+    gap: 8px;
+  }
+  .dialog [data-compare] section :global(.study-columns) > div {
+    padding-left: 6px;
+  }
+  .dialog [data-compare] :global(.study-columns) {
+    font-size: 14px;
+  }
+  .dialog:not([data-laboratory]) article[data-research-record] {
+    padding-left: 15px;
+  }
+  .journey header {
+    flex-wrap: nowrap;
+  }
+  .journey header strong {
+    font-size: 14px;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+  }
+  .journey header select {
+    min-width: 0;
+    flex: 1;
+    max-width: 46%;
+    margin-left: auto;
+    font-size: 13px;
+    min-height: 44px;
+  }
+  .journey header button {
+    flex: none;
+    margin-left: 0;
+    padding: 4px;
+  }
+  .journey footer {
+    flex-wrap: nowrap;
+    overflow: auto;
+    scrollbar-width: thin;
+    gap: 5px;
+  }
+  .journey footer small {
+    white-space: nowrap;
+  }
+  .journey footer {
+    padding-right: 12px;
+    mask-image: linear-gradient(90deg, black calc(100% - 12px), transparent);
+  }
+  .journey footer:focus-within {
+    mask-image: none;
+  }
+  .journey button svg {
+    display: none;
+  }
+  .journey header strong {
+    max-width: 32%;
+    text-wrap: balance;
   }
   .reader .enlarge {
     display: none;
@@ -337,7 +895,7 @@
   }
   .journey button,
   .controls button,
-  .dialog:not([data-laboratory]) button,
+  .dialog:where(:not([data-laboratory])) button,
   .dialog > div > nav button,
   .dialog > div > header button,
   .reader button {
@@ -350,19 +908,6 @@
   }
   .controls button:first-child svg {
     display: none;
-  }
-}
-@media (max-width: 1160px) {
-  :global(.topbar) :global(.header-actions):has(.controls) {
-    min-width: 0;
-    overflow-x: auto;
-    scroll-padding-inline: 6px;
-    flex-wrap: nowrap;
-    justify-content: flex-start;
-  }
-  :global(.header-actions):has(.controls) > button {
-    white-space: nowrap;
-    flex-shrink: 0;
   }
 }
 @media (max-width: 767px) {
@@ -386,7 +931,12 @@
 }
 .dialog h2:focus-visible {
   outline: 2px solid var(--atlas-focus);
-  outline-offset: 3px;
+  outline-offset: 4px;
+}
+.dialog [data-compare] > section:first-child {
+  border: 0;
+  padding: 0;
+  margin: 0;
 }
 .dialog dt {
   font-weight: 650;
@@ -396,32 +946,55 @@
   margin: 0 0 12px;
 }
 .dialog[data-laboratory] {
-  width: min(1200px, 98vw);
+  width: min(1390px, 96vw);
+  height: min(940px, 95dvh);
 }
 .dialog[data-laboratory] :global(.study-body) {
   padding: 0;
 }
 
-@media (max-width: 1000px) {
-  :global(.studio.observatory-workspace .topbar):has(.controls) :global(.brand) small {
+@media (max-width: 767px) {
+  .dialog[data-laboratory] {
+    height: 100dvh;
+    width: 100vw;
+  }
+  .paper {
+    display: block;
+    padding: 22px;
+  }
+  .full .chapters {
     display: none;
   }
 }
-@media (max-width: 500px) {
-  :global(.studio.observatory-workspace .topbar):has(.controls) {
-    flex-wrap: wrap;
-    height: auto;
-    padding: 0 10px;
-    gap: 0;
+:is(.journey, .dialog) button:enabled:active {
+  transform: scale(0.98);
+}
+:is(.journey, .dialog) :global(button.study-primary:enabled:hover) {
+  background: #cbd6ff;
+  color: #080914;
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
   }
-  :global(.studio.observatory-workspace .topbar) :global(.header-actions):has(.controls) {
-    display: contents;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dialog[open],
+  .full[open],
+  .journey,
+  .dialog :global(.study-body) {
+    animation: arrive 220ms var(--ease);
   }
-  :global(.studio.observatory-workspace .topbar):has(.controls) .controls {
-    flex-basis: calc(100% - 98px);
-    justify-content: flex-end;
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.journey, .dialog, .reader) *,
+  :is(.journey, .dialog, .reader) *::before {
+    transition: none !important;
+    animation: none !important;
   }
-  .controls span {
-    display: inline;
+  :is(.journey, .dialog, .reader) button:enabled:active,
+  .dialog .route button:enabled:hover svg {
+    transform: none;
   }
 }

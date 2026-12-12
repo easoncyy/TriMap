@@ -1,7 +1,7 @@
 'use client';
 import s from './observatory.module.css';
 
-import { createContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Pause, Play, Settings2 } from 'lucide-react';
 import type { VisualProps } from '../course-interfaces';
 import map from './map.module.css';
@@ -15,11 +15,16 @@ export function Mark() {
       height="36"
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.4"
+      strokeWidth="1.6"
       strokeLinejoin="round"
       aria-hidden="true"
     >
-      <path d="M2 34 18 4 40 34ZM18 4 24 34M2 34 21.6 22 40 34M8 23H21.6L32 20" />
+      <path d="M2 34 21 3 40 34H2Z" />
+      <path d="M21 3 12 34M21 3 22 34M21 3 31 34" />
+      <path d="m3 33 20-10 16 10" />
+      <path stroke="#c7bbff" d="M12 34 21 3" />
+      <path stroke="#91d9ff" d="M2 34 21 3" />
+      <path stroke="#ffc2a7" d="M40 34 21 3" />
     </svg>
   );
 }
@@ -37,7 +42,7 @@ export function useMotion(force = false) {
     sync();
     try {
       const v = localStorage.getItem('trimap-optical-sky');
-      setPaused(v === 'paused' || (!v && navigator.hardwareConcurrency <= 4));
+      setPaused(v === 'paused' || (!v && navigator.hardwareConcurrency <= 2));
     } catch {}
     q.addEventListener('change', sync);
     document.addEventListener('visibilitychange', sync);
@@ -82,6 +87,28 @@ export default function ObservatoryFrame({
   addedNodeIds,
 }: VisualProps & { children: ReactNode; addedNodeIds?: ReadonlySet<string> }) {
   const [tools, setTools] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!tools) return;
+    const panel = document.getElementById('atlas-options');
+    if (trigger.current?.matches(':focus-visible')) {
+      const first = Array.from(panel?.querySelectorAll('button') ?? []).find((button) => button.offsetWidth);
+      first?.focus();
+    }
+    const dismiss = (event: Event) => {
+      const target = event.target as HTMLElement;
+      if (trigger.current?.contains(target)) return;
+      if (!panel?.contains(target) || (event.type === 'click' && target.closest('button, a'))) {
+        setTools(false);
+      }
+    };
+    document.addEventListener('click', dismiss);
+    document.addEventListener('focusin', dismiss);
+    return () => {
+      document.removeEventListener('click', dismiss);
+      document.removeEventListener('focusin', dismiss);
+    };
+  }, [tools]);
   const [hidden, setHidden] = useState(false);
   useEffect(() => {
     const update = () => setHidden(document.hidden);
@@ -96,11 +123,17 @@ export default function ObservatoryFrame({
       data-still={reducedMotion || hidden || undefined}
       data-tools={tools}
       onKeyDown={(e) => {
-        if (e.key === 'Escape') setTools(false);
+        if (e.key === 'Escape' && tools) {
+          e.stopPropagation();
+          setTools(false);
+          trigger.current?.focus();
+        }
       }}
     >
       <button
         type="button"
+        ref={trigger}
+        aria-controls="atlas-options"
         className={map.tools}
         onClick={() => setTools(!tools)}
         aria-expanded={tools}

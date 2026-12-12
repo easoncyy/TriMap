@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useId, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useState, type CSSProperties } from 'react';
 import { Download, Pause, Play, RotateCcw, StepForward } from 'lucide-react';
 import {
   type Config,
@@ -27,9 +27,9 @@ const controls = [
 ] as const;
 const frames = 120;
 const fmt = (v: number) => v.toFixed(1);
-const cyan = '#72d6ff',
-  gold = '#ffc471',
-  green = '#6be9bd';
+const cyan = '#a7bbff',
+  gold = '#ffb287',
+  green = '#70e2d1';
 type Point = Sample['target'];
 
 function Trajectory({ rows, frame, config: c }: { rows: Sample[]; frame: number; config: Config }) {
@@ -184,6 +184,24 @@ export function Simulation() {
             </div>
             <Trajectory rows={rows} frame={frame} config={c} />
           </div>
+          <div className={s.seek}>
+            <input
+              type="range"
+              aria-label="跳至模拟帧"
+              min={1}
+              max={frames}
+              value={frame + 1}
+              style={{ '--level': (frame / (frames - 1)) * 100 + '%' } as CSSProperties}
+              aria-valuetext={`第 ${frame + 1} 帧，共 ${frames} 帧，${(current.timeMs / 1000).toFixed(2)} 秒`}
+              onChange={(e) => {
+                play(false);
+                seek(Number(e.target.value) - 1);
+              }}
+            />
+            <span>
+              {frame + 1} / {frames}
+            </span>
+          </div>
           <div className={s.playback}>
             <button
               className={s.primary}
@@ -286,6 +304,7 @@ export function Simulation() {
                 max={max}
                 step={step}
                 value={c[key]}
+                style={{ '--level': (c[key] / max) * 100 + '%' } as CSSProperties}
                 onChange={(e) => set({ ...c, [key]: +e.target.value })}
               />
             </div>

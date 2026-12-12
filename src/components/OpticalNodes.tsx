@@ -31,15 +31,15 @@ export function RoutingMirror({data,selected}:NodeProps){
   <Handle type="target" position={Position.Left} isConnectable={false}/>
   <svg viewBox="0 0 76 76" className="mirror-shape" style={{transform:`scale(${Number(data.orbitScale??1)})`}} aria-hidden="true">
    <defs><radialGradient id={star}>
-    <stop stopColor="white" stopOpacity=".19"/><stop offset=".48" stopColor="white" stopOpacity=".05"/>
+    <stop stopColor="#fff7e2" stopOpacity=".9"/><stop offset=".48" stopColor="var(--lens)" stopOpacity=".35"/>
     <stop offset="1" stopColor="white" stopOpacity="0"/>
    </radialGradient></defs>
    <g transform={`rotate(${Number(data.angle)} 38 38)`}>
     <ellipse className="star-corona" cx="38" cy="38" rx="27" ry="17" fill={`url(#${star})`}/>
-    <path d="M8 38Q32 36 38 24Q41 36 68 38Q43 40 38 52Q35 40 8 38Z" fill="white" fillOpacity=".09"/>
+    <path d="M8 38Q32 36 38 24Q41 36 68 38Q43 40 38 52Q35 40 8 38Z" fill="#e0ebff" fillOpacity=".7"/>
     <path d="M8 38Q32 36 38 24L37 37Z" fill="white" fillOpacity=".39"/>
     <path d="M38 52Q42 40 68 38L39 39Z" fill="white" fillOpacity=".27"/>
-    <path d="M26 44L37 37L49 31" fill="none" stroke="white" strokeOpacity=".48" strokeWidth="1"/>
+    <path d="M13 38L63 38" fill="none" stroke="white" strokeOpacity=".89" strokeWidth="1.5"/><path d="M38 27 44 38 38 49 32 38Z" fill="white"/>
     {data.folded===true&&<circle cx="38" cy="38" r="5.5" fill="none" stroke="white" strokeOpacity=".64" strokeWidth="1.2"/>}
    </g>
   </svg>

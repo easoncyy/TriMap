@@ -1,5 +1,6 @@
 'use client';
 import styles from '../research/study.module.css';
+import { ArrowLeft, ArrowRight, BookOpen } from 'lucide-react';
 import { lenses } from '@/lib/model';
 import type { Journey } from '../research/study';
 import type { Navigation } from '../knowledge/Readers';
@@ -30,16 +31,21 @@ export function JourneyBar({ journey: j, index, onStep, onExit, study, onVisit }
     >
       <header>
         <strong>{j.title}</strong>
-        <span>
-          {step ? index + 1 : count} / {count}
-        </span>
+        <select value={index} aria-label="跳至学习站点" onChange={(e) => onStep(Number(e.target.value))}>
+          {j.steps.map((s, i) => (
+            <option key={s.id} value={i}>
+              {i + 1} / {count}　{s.heading || s.node.title}
+            </option>
+          ))}
+          {!step && <option value={count}>已完成 · {count} 站</option>}
+        </select>
         <button onClick={onExit}>退出路线</button>
       </header>
       <progress value={step ? index + 1 : count} max={count} aria-label="路线进度" />
-      <div aria-live="polite">
+      <div aria-live="polite" aria-atomic="true">
         {step ? (
           <>
-            <strong>{step.heading || step.node.title}</strong> · {lenses[step.node.lens].name}
+            <strong>{step.node.title}</strong> · {lenses[step.node.lens].name}
             <p>{step.goal}</p>
             {step.prompt && <p className="study-prompt">{step.prompt}</p>}
           </>
@@ -53,12 +59,17 @@ export function JourneyBar({ journey: j, index, onStep, onExit, study, onVisit }
       </div>
       <footer>
         <button disabled={!index} onClick={() => onStep(index - 1)}>
-          上一站
+          <ArrowLeft size={15} /> 上一站
         </button>
         <button className="study-primary" onClick={() => (step ? onStep(index + 1) : onExit())}>
-          {!step ? '返回自由探索' : index + 1 === count ? '完成学习' : '下一站'}
+          {!step ? '返回自由探索' : index + 1 === count ? '完成学习' : '下一站'} <ArrowRight size={15} />
         </button>
-        {step && <button onClick={() => onVisit({ kind: 'node', id: step.nodeId })}>阅读本站</button>}
+        {step && (
+          <button onClick={() => onVisit({ kind: 'node', id: step.nodeId })}>
+            <BookOpen size={15} />
+            阅读本站
+          </button>
+        )}
         {step?.edge && (
           <button onClick={() => onVisit({ kind: 'relation', id: step.edge!.id })}>{step.edge.label}</button>
         )}

@@ -1,13 +1,26 @@
 'use client';
 import styles from './study.module.css';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { X } from 'lucide-react';
+import {
+  ArrowRight,
+  ArrowLeft,
+  ArrowDownWideNarrow,
+  ArrowUpWideNarrow,
+  CornerDownLeft,
+  Columns2,
+  FlaskConical,
+  Library,
+  Route,
+  Search,
+  X,
+} from 'lucide-react';
 import {
   categories,
   compare,
   identity,
   search,
   views,
+  type Journey,
   type Pair,
   type StudyView,
   type Visit,
@@ -40,52 +53,108 @@ type Props = Navigation &
     renderLaboratory?: (id?: string) => ReactNode;
   };
 
+const tools = {
+  search: [Search, 'Search'],
+  journeys: [Route, 'Learning paths'],
+  compare: [Columns2, 'Comparison'],
+  lab: [FlaskConical, 'Laboratory'],
+  research: [Library, 'Research'],
+} as const;
+
+function RouteChart({ journey, index, saved }: { journey: Journey; index: number; saved?: number }) {
+  // Every star is a real station, coloured by its map. The ring marks the current stop.
+  const points = journey.steps.map(({ node }, i) => ({
+    x: 12 + (100 * i) / Math.max(1, journey.steps.length - 1),
+    y: 32 + 17 * Math.sin((i + 0.3) * 1.9 + index * 1.4),
+    color: 'var(--atlas-lens-' + node.lens + ')',
+  }));
+  const line = points.map((p) => p.x + ',' + p.y).join(' ');
+  return (
+    <svg className={styles.chart} aria-hidden="true" viewBox="0 0 124 64" fill="none">
+      <polyline points={line} stroke="currentColor" />
+      <polyline points={line} pathLength="1" stroke="var(--highlight)" />
+      {points.map(({ x, y, color }, i) => (
+        <g key={i} transform={'translate(' + x + ' ' + y + ')'}>
+          {i === saved && <circle stroke={color} r="10" />}
+          <circle fill={color} opacity=".12" r="7" />
+          <path fill={color} d="M0 -5L3.6 0L0 5L-3.6 0Z" />
+        </g>
+      ))}
+    </svg>
+  );
+}
+
 function SearchBox({ study, onVisit, recent }: Navigation & Pick<Props, 'recent'>) {
   const [query, setQuery] = useState(''),
     [cursor, setCursor] = useState(0);
-  const results = query.trim()
-    ? search(study.entries, query)
-    : recent.flatMap((key) => study.entries.filter((e) => identity(e) === key));
+  const input = useRef<HTMLInputElement>(null);
+  const suggestions = !query.trim() && !recent.length;
+  const results = suggestions
+    ? study.entries.filter((e) => e.kind === 'journey')
+    : query.trim()
+      ? search(study.entries, query)
+      : recent.flatMap((key) => study.entries.filter((e) => identity(e) === key));
   const row = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     row.current?.scrollIntoView({ block: 'nearest' });
   }, [cursor, query]);
   return (
     <>
-      <label htmlFor="study-search">搜索节点、论文、研究问题、实验与路线</label>
-      <input
-        id="study-search"
-        role="combobox"
-        aria-expanded="true"
-        aria-autocomplete="list"
-        aria-controls="study-results"
-        aria-activedescendant={results[cursor] ? 'result-' + cursor : undefined}
-        placeholder="中文名称、缩写或别名"
-        value={query}
-        onChange={(e) => {
-          setQuery(e.target.value);
-          setCursor(0);
-        }}
-        onKeyDown={(e) => {
-          if (e.nativeEvent.isComposing || !results.length) return;
-          if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-            e.preventDefault();
-            setCursor((cursor + (e.key === 'ArrowDown' ? 1 : -1) + results.length) % results.length);
-          } else if (e.key === 'Enter' && results[cursor]) {
-            e.preventDefault();
-            onVisit(results[cursor]);
-          }
-        }}
-      />
-      <p role="status">
-        {query.trim()
-          ? results.length
-            ? '找到 ' + results.length + ' 项'
-            : '没有匹配结果，请换个关键词。'
-          : results.length
-            ? '最近访问'
-            : '暂无最近访问记录。'}
-      </p>
+      <div className={styles.search}>
+        <label htmlFor="study-search">搜索节点、论文、研究问题、实验与路线</label>
+        <div>
+          <Search size={19} aria-hidden="true" />
+          <input
+            ref={input}
+            id="study-search"
+            role="combobox"
+            aria-expanded="true"
+            aria-autocomplete="list"
+            aria-controls="study-results"
+            aria-activedescendant={results[cursor] ? 'result-' + cursor : undefined}
+            placeholder="中文名称、缩写或别名"
+            value={query}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setCursor(0);
+            }}
+            onKeyDown={(e) => {
+              if (e.nativeEvent.isComposing || !results.length) return;
+              if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                e.preventDefault();
+                setCursor((cursor + (e.key === 'ArrowDown' ? 1 : -1) + results.length) % results.length);
+              } else if (e.key === 'Enter' && results[cursor]) {
+                e.preventDefault();
+                onVisit(results[cursor]);
+              }
+            }}
+          />
+          {query && (
+            <button
+              aria-label="清空搜索"
+              onClick={() => {
+                setCursor(0);
+                setQuery('');
+                input.current?.focus();
+              }}
+            >
+              <X size={17} />
+            </button>
+          )}
+        </div>
+        <p role="status">
+          {query.trim()
+            ? results.length
+              ? '找到 ' + results.length + ' 项'
+              : '没有匹配结果，请换个关键词。'
+            : results.length
+              ? suggestions
+                ? '推荐路线'
+                : '最近访问'
+              : '暂无最近访问记录。'}
+        </p>
+        <span aria-hidden="true">↑ ↓ 切换　↵ 打开</span>
+      </div>
       <div role="listbox" aria-label="全局搜索结果" id="study-results">
         {results.map((e, i) => (
           <button
@@ -99,7 +168,8 @@ function SearchBox({ study, onVisit, recent }: Navigation & Pick<Props, 'recent'
             onClick={() => onVisit(e)}
           >
             <small>{categories[e.kind]}</small>
-            {e.title}
+            <span>{e.title}</span>
+            {i === cursor && <CornerDownLeft size={16} aria-hidden="true" />}
           </button>
         ))}
       </div>
@@ -132,7 +202,11 @@ function Comparison({ study, pair, onPair, onVisit }: Navigation & PickPair) {
       {!!curated.length && (
         <Section title="精选比较">
           {curated.map((c) => (
-            <button key={c.id} onClick={() => onPair([c.nodeIds[0], c.nodeIds[1]])}>
+            <button
+              key={c.id}
+              aria-pressed={pair[0] === c.nodeIds[0] && pair[1] === c.nodeIds[1]}
+              onClick={() => onPair([c.nodeIds[0], c.nodeIds[1]])}
+            >
               {c.title}
             </button>
           ))}
@@ -245,17 +319,23 @@ function Research({ target, ...nav }: Navigation & Pick<Props, 'target'>) {
   if (target?.kind === 'evidence') return <Evidence {...nav} ids={[target.id]} />;
   return (
     <>
-      <label>
-        按研究问题筛选
-        <select value={question} onChange={(e) => setQuestion(e.target.value)}>
-          <option value="">全部问题</option>
-          {study.data.questions.map((q) => (
-            <option key={q.id} value={q.id}>
-              {q.question}
-            </option>
-          ))}
-        </select>
-      </label>
+      <div className={styles.filter}>
+        <label>
+          按研究问题筛选
+          <select value={question} onChange={(e) => setQuestion(e.target.value)}>
+            <option value="">全部问题</option>
+            {study.data.questions.map((q) => (
+              <option key={q.id} value={q.id}>
+                {q.question}
+              </option>
+            ))}
+          </select>
+        </label>
+        <button onClick={() => setAscending(!ascending)}>
+          {ascending ? <ArrowUpWideNarrow size={16} /> : <ArrowDownWideNarrow size={16} />}
+          {ascending ? '最早在前' : '最新在前'}
+        </button>
+      </div>
       {q && (
         <Section title={q.question}>
           <small>{q.review}</small>
@@ -269,7 +349,6 @@ function Research({ target, ...nav }: Navigation & Pick<Props, 'target'>) {
           <Nodes {...nav} ids={q.nodeIds} region={q.nodeIds} />
         </Section>
       )}
-      <button onClick={() => setAscending(!ascending)}>{ascending ? '最早在前' : '最新在前'}</button>
       {!records.length && <p>尚无相关研究记录。</p>}
       {records.map((r) => (
         <article
@@ -347,6 +426,7 @@ export function StudyDialog({
     dialog.current?.querySelector('.study-body')?.scrollTo(0, 0);
   }, [view, target]);
   const experiments = study.data.experiments.filter((e) => !target || e.id === target.id);
+  const [ViewIcon, label] = tools[view];
   return (
     <dialog
       className={styles.dialog}
@@ -367,22 +447,32 @@ export function StudyDialog({
     >
       <div>
         <header>
+          <ViewIcon aria-hidden="true" size={22} strokeWidth={1.5} />
           <h2 id="study-title" tabIndex={-1}>
             {views[view]}
           </h2>
+          <span aria-hidden="true">{label}</span>
           <button aria-label="关闭窗口" onClick={onClose}>
             <X size={18} />
           </button>
         </header>
         <nav aria-label="学习工具">
-          {(Object.keys(views) as StudyView[]).map((key) => (
-            <button key={key} aria-pressed={view === key} onClick={() => onOpen(key)}>
-              {views[key]}
-            </button>
-          ))}
+          {(Object.keys(views) as StudyView[]).map((key) => {
+            const [Icon] = tools[key];
+            return (
+              <button key={key} aria-pressed={view === key} onClick={() => onOpen(key)}>
+                <Icon size={16} aria-hidden="true" /> {views[key]}
+              </button>
+            );
+          })}
         </nav>
-        <div className="study-body">
-          {target && <button onClick={() => onOpen(view)}>返回{views[view]}</button>}
+        <div className="study-body" key={view}>
+          {target && (
+            <button onClick={() => onOpen(view)}>
+              <ArrowLeft size={16} />
+              返回{views[view]}
+            </button>
+          )}
           {view === 'search' && <SearchBox {...nav} recent={recent} />}
           {view === 'journeys' && (
             <>
@@ -391,20 +481,25 @@ export function StudyDialog({
                 const saved = progress[j.id],
                   finished = saved === j.steps.length;
                 return (
-                  <article key={j.id} aria-labelledby={j.id}>
-                    <small>
-                      0{i + 1}　/　{j.steps.length} 站{finished ? ' · 已完成' : ''}
-                    </small>
-                    <h3 id={j.id}>{j.title}</h3>
-                    <p>{j.steps.map((s) => s.node.title).join(' · ')}</p>
-                    {saved !== undefined && !finished && (
-                      <button className="study-primary" onClick={() => onStart(j.id, saved)}>
-                        继续第 {saved + 1} 站
+                  <article key={j.id} className={styles.route} aria-labelledby={j.id}>
+                    <RouteChart journey={j} saved={saved} index={i} />
+                    <div>
+                      <small>
+                        {String(i + 1).padStart(2, '0')}　/　{j.steps.length} 站{finished ? ' · 已完成' : ''}
+                      </small>
+                      <h3 id={j.id}>{j.title}</h3>
+                      <p>{j.steps.map((s) => s.node.title).join(' · ')}</p>
+                    </div>
+                    <div>
+                      {saved !== undefined && !finished && (
+                        <button className="study-primary" onClick={() => onStart(j.id, saved)}>
+                          继续第 {saved + 1} 站 <ArrowRight size={16} />
+                        </button>
+                      )}
+                      <button onClick={() => onStart(j.id, 0)}>
+                        {saved === undefined ? '开始学习' : '重新开始'} <ArrowRight size={16} />
                       </button>
-                    )}
-                    <button onClick={() => onStart(j.id, 0)}>
-                      {saved === undefined ? '开始学习' : '重新开始'}
-                    </button>
+                    </div>
                   </article>
                 );
               })}

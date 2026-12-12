@@ -1,6 +1,6 @@
 'use client';
 import { useMemo, type ComponentType } from 'react';
-import { Compass, Search } from 'lucide-react';
+import { Compass, FlaskConical, Library, Search } from 'lucide-react';
 import type { JourneyProps, LaboratoryProps } from '../course-interfaces';
 import type { Published } from '../research/catalog';
 import type { Navigation } from '../knowledge/Readers';
@@ -46,6 +46,23 @@ export function useCourseInteractions(options: CourseOptions) {
         <Compass size={16} />
         学习路线
       </button>
+      {options.Laboratory && (
+        <button disabled={blocked} data-study-entry="lab" onClick={() => onOpen('lab')}>
+          <FlaskConical size={16} />
+          实验室
+        </button>
+      )}
+      {options.renderArchive && (
+        <button
+          disabled={blocked}
+          data-study-entry="research"
+          aria-label="研究中心"
+          onClick={() => onOpen('research')}
+        >
+          <Library size={16} />
+          研究档案
+        </button>
+      )}
       <button
         disabled={blocked}
         data-study-entry="search"

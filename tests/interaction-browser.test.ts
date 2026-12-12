@@ -41,6 +41,22 @@ if (process.env.TRIMAP_STUDY_BROWSER === '1')
       await page.waitForFunction((count: number) => document.querySelector('dd')?.textContent === String(count), published.nodes.length);
       await page.evaluate(() => document.fonts.ready);
       await shot('nebula-home');
+      assert.ok(await page.getByRole('button', { name: '已开启减少动态' }).isDisabled());
+      await page.getByRole('link', { name: '向下探索三张地图' }).click();
+      await wait('#lenses:focus');
+      await key('Tab');
+      await wait('a[data-lens="domain"]:focus');
+      await key('Tab');
+      await wait('a[data-lens="ecology"][data-active="true"]');
+      const latency = page.getByRole('slider', { name: '推理延迟' });
+      const estimate = page.locator('output[for="inference"]');
+      assert.equal(await estimate.textContent(), '20');
+      await latency.press('End');
+      assert.equal(await estimate.textContent(), '66');
+      await latency.press('Home');
+      assert.equal(await estimate.textContent(), '6');
+      await page.getByRole('link', { name: '返回顶部' }).click();
+      await wait('#top:focus');
       const clusters = page.locator('a[data-lens]');
       assert.deepEqual(await clusters.evaluateAll((els: HTMLAnchorElement[]) => els.map(a => {
         const q = new URL(a.href).searchParams;
@@ -51,6 +67,11 @@ if (process.env.TRIMAP_STUDY_BROWSER === '1')
         els.every(el => el.offsetHeight < parseFloat(getComputedStyle(el).lineHeight) * 1.5 &&
           el.getBoundingClientRect().right <= innerWidth)));
       await shot('nebula-compact');
+      await click('打开导航');
+      await wait('#obs-nav');
+      await key('Escape');
+      assert.ok(await page.locator('#obs-nav').isHidden());
+      assert.ok(await page.getByRole('button', {name: '打开导航'}).evaluate((el: HTMLElement) => el === document.activeElement));
       await page.setViewportSize({ width: 1440, height: 900 });
       await page.getByRole('link', { name: '探索知识星图' }).click();
       assert.equal(new URL(page.url()).searchParams.get('atlas'), 'g65');
@@ -60,11 +81,17 @@ if (process.env.TRIMAP_STUDY_BROWSER === '1')
       assert.ok(await page.locator('.graph-host').evaluate((host: HTMLElement) => {
         const layer = getComputedStyle(host, '::after');
         const boxes = Array.from(host.querySelectorAll('.graph-label[data-placed=true]'), el => el.getBoundingClientRect());
-        return layer.backgroundImage.includes('nebula-near.webp') && Number(layer.opacity) > .5 &&
+        return layer.backgroundImage.includes('veil.webp') && Number(layer.opacity) > .5 &&
           layer.animationName === 'none' && boxes.length > 1 &&
           boxes.every((r, i) => boxes.slice(i+1).every(s =>
             r.right <= s.left || r.left >= s.right || r.bottom <= s.top || r.top >= s.bottom));
       }), 'reduced motion keeps a static nebula and non-overlapping overview labels');
+      const management = page.getByRole('button', { name: '图谱管理与分享' });
+      await management.focus();
+      await key('Enter');
+      await wait('#atlas-options button:focus');
+      await key('Escape');
+      assert.ok(await management.evaluate((el: HTMLElement) => el === document.activeElement));
       const before = await position();
       await click('学习路线');
       await click('开始学习');
