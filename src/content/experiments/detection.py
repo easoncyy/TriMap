@@ -1,4 +1,5 @@
 """Import, validate and score single-class cup detections. Boxes use original image pixels."""
+from functools import cache
 import json
 import math
 from hashlib import sha256
@@ -13,6 +14,59 @@ SIZES = (320, 480, 640, 960)
 SCORE = IOU = 0.50
 
 
+class InputError(ValueError):
+    """User-facing validation failures without source filenames or free-text fields."""
+
+
+def fixture_image(group):
+    im = Image.new('RGB', (512, 384), '#a3a8af')
+    d = ImageDraw.Draw(im)
+    d.rectangle((0, 174, 511, 383), fill='#926e50')
+    d.ellipse((138, 270, 408, 333), fill='#685440')
+    d.ellipse((277, 122, 391, 258), outline='ivory', width=22)
+    d.rounded_rectangle((148, 98, 327, 307), radius=28, fill='ivory')
+    d.ellipse((148, 71, 327, 127), fill='#d5d5ca', outline='white', width=7)
+    d.ellipse((161, 91, 314, 118), fill='#493228')
+    if group in GROUPS[1:3]:
+        d.rectangle((24, 58, 185 if group == GROUPS[1] else 291, 352), fill='#23364e')
+    if group == 'low-light':
+        im = im.point(lambda n: int(n * .24))
+        d = ImageDraw.Draw(im)
+    if group == 'cluttered':
+        for x in (20, 76, 416, 472):
+            d.rectangle((x, 88, x+36, 332), fill='steelblue')
+            d.ellipse((x, 57, x+36, 93), fill='gold')
+    d.text((8, 8), 'SYNTHETIC / TEST ONLY', fill='white')
+    return im
+
+
+def thumbnail(im):
+    return np.asarray(im.resize((32, 24), Image.Resampling.BOX), dtype=np.int16)
+
+
+@cache
+def fixture_previews():
+    return [thumbnail(fixture_image(group)) for group in GROUPS]
+
+
+def is_fixture(im):
+    # Compare decoded pixels so renaming, re-encoding or adding boxes cannot
+    # trivially turn the bundled examples into new observations.
+    pixels = thumbnail(im)
+    return any(np.abs(pixels - ref).mean() <= 8 for ref in fixture_previews())
+
+
+def private_output(path):
+    root = Path(__file__).resolve().parent
+    local = root / 'local'
+    dest = path.resolve()
+    if (not dest.is_relative_to(local) or dest == local
+            or 'public' in (part.casefold() for part in dest.relative_to(local).parts)
+            or dest.relative_to(local).parts[0].casefold() == 'standalone'):
+        raise InputError('输出只允许写入实验目录下的 local/，不得写入预览或公开目录')
+    return dest
+
+
 def fixture(root: Path):
     """Deterministic geometric inputs, solely for exercising model I/O."""
     root.mkdir(parents=True, exist_ok=False)
@@ -20,58 +74,54 @@ def fixture(root: Path):
     for group in GROUPS:
         path = root / group / 'test.png'
         path.parent.mkdir()
-        im = Image.new('RGB', (512, 384), '#a3a8af')
-        d = ImageDraw.Draw(im)
-        d.rectangle((0, 174, 511, 383), fill='#926e50')
-        d.ellipse((138, 270, 408, 333), fill='#685440')
-        d.ellipse((277, 122, 391, 258), outline='ivory', width=22)
-        d.rounded_rectangle((148, 98, 327, 307), radius=28, fill='ivory')
-        d.ellipse((148, 71, 327, 127), fill='#d5d5ca', outline='white', width=7)
-        d.ellipse((161, 91, 314, 118), fill='#493228')
-        if group in GROUPS[1:3]:
-            d.rectangle((24, 58, 185 if group == GROUPS[1] else 291, 352), fill='#23364e')
-        if group == 'low-light':
-            im = im.point(lambda n: int(n * .24))
-            d = ImageDraw.Draw(im)
-        if group == 'cluttered':
-            for x in (20, 76, 416, 472):
-                d.rectangle((x, 88, x+36, 332), fill='steelblue')
-                d.ellipse((x, 57, x+36, 93), fill='gold')
-        d.text((8, 8), 'SYNTHETIC / TEST ONLY', fill='white')
+        im = fixture_image(group)
         im.save(path)
         path.with_suffix('.json').write_text('{"boxes":[[148,71,392,308]],"kind":"fixture"}', encoding='utf8')
 
 
 def open_image(path):
     with Image.open(path) as im:
-        return ImageOps.exif_transpose(im).convert('RGB')
+        pixels = ImageOps.exif_transpose(im).convert('RGB')
+        pixels.info.clear()
+        return pixels
 
 
 def dataset(root: Path, synthetic: bool):
     if (root / 'FIXTURE').exists() != synthetic:
-        raise ValueError('数据类型不匹配，请勿混用测试样本与实拍照片')
+        raise InputError('数据类型不匹配，请勿混用测试样本与实拍照片')
     records = []
+    seen = set()
     for group in GROUPS:
         paths = sorted(p for p in (root/group).glob('*') if p.suffix.lower() in {'.jpg','.jpeg','.png'})
         if not paths:
-            raise ValueError(f'{group} 缺少图片')
+            raise InputError(f'{group} 缺少图片')
         if len(paths) < 10 and not synthetic:
             print(f'{group} 只有 {len(paths)} 张，建议至少 10 张')
         if len({p.stem for p in paths}) != len(paths):
-            raise ValueError(f'{group} 文件名重复，无法唯一对应标注')
+            raise InputError(f'{group} 文件名重复，无法唯一对应标注')
         for i, path in enumerate(paths):
             label = json.loads(path.with_suffix('.json').read_text(encoding='utf8'))
+            if not isinstance(label,dict):
+                raise InputError(f'{group} 第 {i+1} 张标注格式无效')
             if label.get('kind', 'photos') != ('fixture' if synthetic else 'photos'):
-                raise ValueError('禁止混用测试与实拍标注')
+                raise InputError('禁止混用测试与实拍标注')
             boxes = label['boxes']
-            w, h = open_image(path).size
+            im = open_image(path)
+            w, h = im.size
+            if not synthetic:
+                if is_fixture(im):
+                    raise InputError(f'{group} 第 {i+1} 张与流程测试图相似，请核对实拍原图')
+                key = (im.size, sha256(im.tobytes()).digest())
+                if key in seen:
+                    raise InputError(f'{group} 第 {i+1} 张与已导入图像像素重复')
+                seen.add(key)
             if not isinstance(boxes, list):
-                raise ValueError(f'{group} 第 {i+1} 张缺少框列表')
+                raise InputError(f'{group} 第 {i+1} 张缺少框列表')
             for box in boxes:
                 if not (isinstance(box,list) and len(box)==4
                         and all(type(v) in (int,float) and math.isfinite(v) for v in box)
                         and 0<=box[0]<box[2]<=w and 0<=box[1]<box[3]<=h):
-                    raise ValueError(f'{group} 第 {i+1} 张的标注框无效')
+                    raise InputError(f'{group} 第 {i+1} 张的标注框无效')
             records.append((path, group, boxes, sha256(path.read_bytes()).hexdigest()))
     return records
 

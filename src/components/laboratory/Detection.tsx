@@ -11,7 +11,8 @@ export function Detection({ tab, report }: { tab: 'B' | 'C'; report?: DetectionR
   const b = tab === 'B';
   const [local, setLocal] = useState<DetectionReport>();
   const [error, setError] = useState('');
-  const data = local ?? (report?.kind === 'photos' && report.version === 1 ? report : undefined);
+  const supplied = report?.kind === 'photos' ? detectionSchema.safeParse(report).data : undefined;
+  const data = local ?? supplied;
   async function load(file: File) {
     setError('');
     setLocal(undefined);

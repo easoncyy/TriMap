@@ -18,7 +18,7 @@ from torchvision.models.detection import (
 from torchvision.transforms.functional import to_tensor
 from PIL import Image
 
-from detection import GROUPS, SIZES, SCORE, IOU, dataset, open_image, fixture, match, draw, metrics, chart
+from detection import GROUPS, SIZES, SCORE, IOU, dataset, open_image, fixture, match, draw, metrics, chart, private_output, InputError
 
 WEIGHTS = Weights.COCO_V1
 SHA = '907ea3f91ff92242bc1baea8049276a3e76bca48ce7560bd268cc029f37977b5'
@@ -51,7 +51,7 @@ def prepare(im, side, device):
 
 @torch.inference_mode()
 def run(args):
-    out = args.out
+    out = private_output(args.out)
     out.mkdir(parents=True, exist_ok=False)
     if args.fixture:
         args.photos = out / 'synthetic'
@@ -68,7 +68,7 @@ def run(args):
     if not checkpoint.exists():
         WEIGHTS.get_state_dict(check_hash=True)
     if sha256(checkpoint.read_bytes()).hexdigest() != SHA:
-        raise ValueError('权重校验失败')
+        raise InputError('权重校验失败')
     model = fasterrcnn_mobilenet_v3_large_320_fpn(weights=WEIGHTS).eval().float().to(device)
     process = psutil.Process()
     sync = {'cpu':lambda:None,'mps':torch.mps.synchronize,'cuda':torch.cuda.synchronize}[device]
@@ -93,7 +93,7 @@ def run(args):
         sync()
         for i, (path, group, truth, digest) in enumerate(records):
             if sha256(path.read_bytes()).hexdigest() != digest:
-                raise ValueError('照片在运行中发生变化，请重新开始')
+                raise InputError('照片在运行中发生变化，请重新开始')
             im = open_image(path)
             image, decode = prepare(im, side, device)
             times = []
@@ -108,7 +108,7 @@ def run(args):
                 if trial == 0:
                     detections, misses = match(truth,decode(result))
                 del result
-            row = dict(group=group,index=i,sha256=digest,size=side,truth=truth,detections=detections,
+            row = dict(kind=report['kind'],group=group,index=i,sha256=digest,size=side,truth=truth,detections=detections,
                        misses=misses,timesMs=times,memoryMiB=max(mem))
             rows.append(row)
             item = f'{side}/{group}/{i:04d}.png'
@@ -145,5 +145,13 @@ if __name__ == '__main__':
     args = parser.parse_args()
     if min(args.threads,args.warmup)<1 or args.repeats<2:
         parser.error('线程和预热次数至少为 1，重复至少 2 次')
-    print(args.out,flush=True)
-    run(args)
+    try:
+        run(args)
+    except InputError as exc:
+        parser.error(str(exc))
+    except (OSError, ValueError, KeyError, TypeError):
+        # File errors can contain names, absolute paths or annotation contents.
+        parser.error('请检查图像、同名 JSON、模型缓存和输出目录，输出目录不能已存在')
+    if args.out == parser.get_default('out'):
+        print('local/'+args.out.name)
+    print('已生成本地报告 summary.json，待作者复核')

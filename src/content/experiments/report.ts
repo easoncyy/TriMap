@@ -11,6 +11,7 @@ const rate = z.number().min(0).max(1).nullable();
 const count = z.number().int().nonnegative();
 const metrics = z.object({
   images: count.positive(),
+  samples: count.positive(),
   tp: count,
   fp: count,
   fn: count,
@@ -34,7 +35,8 @@ export const detectionSchema = z
     batch: z.literal(1),
     warmup: count.positive(),
     repeats: count.min(2),
-    memoryType: z.string().min(1),
+    sha256: z.literal('907ea3f91ff92242bc1baea8049276a3e76bca48ce7560bd268cc029f37977b5'),
+    memoryType: z.enum(['max sampled RSS', 'max sampled tensor allocation']),
     groups: z
       .array(metrics.extend({ group: z.enum(Object.keys(groups) as (keyof typeof groups)[]) }))
       .length(5),
@@ -49,6 +51,7 @@ export const detectionSchema = z
       ) &&
       [...r.groups, ...r.sizes].every(
         (row) =>
+          row.samples === row.images * r.repeats &&
           row.p95Ms >= row.p50Ms &&
           (row.tp + row.fn === 0
             ? row.recall === null

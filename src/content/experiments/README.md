@@ -68,7 +68,7 @@ py -3.12 -m venv .venv
 .venv\Scripts\python.exe run-bc.py --photos local/photos
 ```
 
-最后一行需要先完成拍摄。默认 CPU、4 线程，可用 `--threads 2` 降低占用。已支持的环境可指定 `--device mps` 或 `--device cuda`。CUDA 需匹配驱动的同版本 PyTorch 和 torchvision，参照 [PyTorch 安装说明](https://pytorch.org/get-started/locally/)。设备不可用会停止，不在同一次测量中切换设备。每次使用独立输出目录，默认 local/run-时间戳，可用 `--out` 指定尚不存在的目录。
+最后一行需要先完成拍摄。默认 CPU、4 线程，可用 `--threads 2` 降低占用。已支持的环境可指定 `--device mps` 或 `--device cuda`。CUDA 需匹配驱动的同版本 PyTorch 和 torchvision，参照 [PyTorch 安装说明](https://pytorch.org/get-started/locally/)。设备不可用会停止，不在同一次测量中切换设备。每次使用独立输出目录，默认 local/run-时间戳，可用 `--out local/新目录名` 指定尚不存在的目录。仅允许写入本实验的 local/，禁止写入预览工程或 public/。
 
 使用 [Torchvision Faster R-CNN MobileNetV3-Large 320 FPN](https://docs.pytorch.org/vision/stable/models/generated/torchvision.models.detection.fasterrcnn_mobilenet_v3_large_320_fpn.html) 的 COCO_V1，类别 cup。固定 torch 2.10.0、torchvision 0.25.0、FP32。首次需下载约 74 MiB [官方权重](https://download.pytorch.org/models/fasterrcnn_mobilenet_v3_large_320_fpn-907ea3f9.pth)。[Torchvision 代码许可](https://github.com/pytorch/vision/blob/v0.25.0/LICENSE) 为 BSD-3-Clause。[官方权重说明](https://docs.pytorch.org/vision/stable/models.html) 提醒训练数据可能附带额外条件。本项目仅提供课程实验调用代码，不分发权重或 COCO 图片，公开再分发前由作者确认授权。
 
@@ -93,6 +93,12 @@ py -3.12 -m venv .venv
 ```
 
 无杯负样本明确写空数组。缺图、缺标、坐标非法或测试标识混入会停止。小于 10 张会提醒。不要拍摄人脸、反射中的身份信息或地址。原图、标注、检测框和失败图片只放本地忽略目录。分享前另行审查版权和隐私。
+
+### 实拍到位后的验收
+
+1. 五组建议各至少 10 张。作者在本地核对拍摄来源、授权、背景与反射隐私，复查成对机位及全部杯子框。测试图、截图与重复照片不计入样本量。导入器核对测试标识、已知测试图缩略图和实拍像素重复；裁剪、翻拍或其他生成图仍需人工识别。
+2. 用同一批照片在同一设备按默认协议运行。核对权重摘要、每档图片数量与逐图哈希一致性，每图每档有 5 次计时，按 raw.json 重算五组和四档汇总。重点核查漏检、误检和无匹配时的空值。
+3. 仅供本地查看的照片、标注、逐图哈希、画框图和失败图留在忽略目录。去掉元数据仍会保留画面内容。作者复核后由 Supervisor 仅选取脱敏汇总和统计图，核对无文件名、绝对路径或个人信息，再更新正式登记与公开文件清单测试。直接改报告标签不能证明数据来源。
 
 ### 统一协议
 
