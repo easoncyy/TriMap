@@ -2,7 +2,7 @@ import type { KnowledgeNode, Lens, Relation } from './model.ts';
 import type { ExplorationState } from './exploration.ts';
 import { course } from './course.ts';
 
-export const mapKeys = ['atlas', 'lens', 'focus', 'root', 'mode', 'edge', 'all', 'journey', 'step'];
+export const mapKeys = ['atlas', 'lens', 'focus', 'root', 'mode', 'edge', 'all', 'journey', 'step', 'study'];
 export const targetAtlas = (params: URLSearchParams) => params.get('atlas') || course.id;
 
 export function resolveMap(
