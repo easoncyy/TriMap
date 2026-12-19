@@ -71,7 +71,7 @@ export function KnowledgeCard({ graph, selected, relation, onCompare, onVisit, o
     el.scrollTop = scroll.current.get(key) ?? 0;
     return () => el.close();
   }, [full, key]);
-  if (!selected && !relation) return <p>选择一个节点或关系镜开始阅读。</p>;
+  if (!selected && !relation) return <p>选择一个节点或关系连线开始阅读。</p>;
   const nav = {
     study: data,
     onVisit: (v: Visit) => {

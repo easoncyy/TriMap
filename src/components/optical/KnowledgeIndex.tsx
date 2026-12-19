@@ -41,11 +41,11 @@ export default function KnowledgeIndex({references,initial,nodes,relations,onClo
   }
   const rows=[
     ...nodes.map(n=>({kind:'node' as const,id:n.id,title:n.title,category:n.kind})),
-    ...relations.map(r=>({kind:'relation' as const,id:r.id,title:r.label,category:'关系镜'})),
+    ...relations.map(r=>({kind:'relation' as const,id:r.id,title:r.label,category:'关系连线'})),
   ].filter(r=>(r.title+' '+r.category).toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()));
   return <dialog ref={dialog} id="library" aria-labelledby="dialog-title" onClose={onClose}>
     <header className="dialog-head"><div className="reader-heading">
-      {(node||relation)&&<p className="record-meta">{node?[lenses[node.lens].name,node.kind,node.status].join(' · '):'关系镜'}</p>}
+      {(node||relation)&&<p className="record-meta">{node?[lenses[node.lens].name,node.kind,node.status].join(' · '):'关系连线'}</p>}
       <h2 ref={heading} id="dialog-title" tabIndex={-1}>{node?.title||relation?.label||'知识索引'}</h2></div>
       {!!history.current.length&&<button onClick={back}>← 返回</button>}<button onClick={()=>dialog.current?.close()}>关闭 ×</button></header>
     <div id="dialog-body">{node ? <div className="record-layout"><div className="record-text">

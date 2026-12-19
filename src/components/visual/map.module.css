@@ -333,7 +333,7 @@
 }
 .frame :global(.studio .graph-host .sky-depth) {
   display:block;
-  background:url('/visual/stars.webp') center / cover;
+  background:url('/visual/stars.webp') var(--sky-x,0px) var(--sky-y,0px) / 1250px auto repeat;
   z-index:1;
   opacity:.8;
 }

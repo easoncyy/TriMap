@@ -338,3 +338,35 @@ body:has(#library[open]) {overflow:hidden;}
 .studio.observatory-workspace .node-list h3{position:static;margin:0;font-size:20px;line-height:1.45;overflow-wrap:anywhere;gap:10px}
 .studio.observatory-workspace .node-list h3 svg{flex:none}
 .studio.observatory-workspace .node-list p{position:static;margin:0;font-size:15px;line-height:1.7;overflow-wrap:anywhere}
+
+
+/* A fixed sky: screen-space star cores, world-space coordinates. */
+.studio .graph-host.constellation .optical-node {position:relative;border:0;cursor:pointer}
+.studio .graph-host.constellation .optical-node .prism-shape {
+ position:absolute; left:86px; top:66px; width:28px; height:28px; margin:0;
+ scale:clamp(.85,var(--label-scale,1),18)!important; filter:none!important;
+}
+.constellation .stellar-disc {
+ position:absolute;inset:-6px;border-radius:50%;pointer-events:none;
+ transform:scale(var(--magnitude));color:var(--temperature);
+ background:radial-gradient(circle,#fff 0 5%,currentColor 9%,color-mix(in srgb,currentColor 48%,transparent) 15%,color-mix(in srgb,currentColor 14%,transparent) 32%,transparent 68%);
+}
+.constellation .optical-node:is(.selected,:hover,:focus-within) .prism-shape::after{
+ content:"";position:absolute;inset:0;border:1px solid #ffe4abbd;border-radius:50%;
+}
+.studio .graph-host.constellation .react-flow__edge {cursor:pointer}
+.studio .graph-host.constellation .react-flow__edge-interaction {vector-effect:non-scaling-stroke;pointer-events:stroke}
+.studio .graph-host.constellation .react-flow__edge:is(:hover,:focus-visible) .react-flow__edge-path {opacity:1!important;stroke:#ffe3ad!important}
+.studio.observatory-workspace .graph-host.constellation::after {opacity:.31!important;animation:none!important}
+.studio.observatory-workspace .graph-host.constellation .cursor-bloom {display:none}
+.studio.observatory-workspace .graph-host.constellation .react-flow__node-spectral {cursor:pointer}
+.studio.observatory-workspace .graph-host.constellation .graph-label strong {font-size:13px;letter-spacing:.04em;font-weight:400;color:#c8dcf2}
+.celestial-dome{position:absolute;inset:0;overflow:hidden;isolation:isolate;background:#050914}
+.celestial-dome canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab;outline-offset:-3px}
+.celestial-dome output{position:absolute;right:18px;bottom:16px;color:#97b2d3;letter-spacing:.08em;font:12px monospace;pointer-events:none}
+.sky-buttons{position:absolute;left:14px;bottom:14px;display:grid;border:1px solid #9db8df44;border-radius:12px;background:#071122cf}
+.studio .sky-buttons button{width:38px;height:38px;color:#cfdef4;display:grid;place-items:center;border:0;background:none}
+.studio .sky-buttons button:hover{color:white;background:#627e9c33}
+.sky-access button:not(:focus){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);padding:0}
+.sky-access button:focus{position:absolute;top:12px;left:12px;background:#081329;color:white}
+.studio .canvas-content:has(> .celestial-dome){position:relative;min-height:0;flex:1;overflow:hidden}

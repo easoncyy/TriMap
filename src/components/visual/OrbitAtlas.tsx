@@ -304,7 +304,7 @@ export default function OrbitAtlas({ graph, startAtMap, failed, motion }: Props)
       </div>
       <footer className={s.dock}>
         <div className={s.links}>
-          <a href={url + '&view=graph'} title="查看光路、拖动棱镜和关系镜，进入编辑工作台">
+          <a href={url + '&view=graph'} title="拖动星空，缩放查看知识星与星座连线">
             <Network size={16} />
             关系图谱
           </a>

@@ -1,9 +1,6 @@
 'use client';
 import {useEffect,useLayoutEffect,useMemo,useRef,useState} from 'react';
-import {PlanetaryOrbits} from './optical/PlanetaryOrbits';
 import {mountNightSky} from './optical/night-sky';
-import {orbitStones,type GlassAnchor} from './optical/orbit-glass';
-import {createPrismSurface} from './optical/prism-surface';
 import {Plus,Minus,Pause,Play,Orbit,RotateCcw} from 'lucide-react';
 import {locateCamera,restoreCamera,type CameraSnapshot,type RevealRequest} from '@/lib/exploration-navigation';
 import {placeLabelWithin,type Box,type Segment} from '@/lib/label-placement';
@@ -25,7 +22,7 @@ export default function GraphCanvas({motion,nodes:incoming=[],active=true,orbitA
  const [instance,setInstance]=useState<ReactFlowInstance|null>(null);
  const skyPaused=motion.still;
  const [hiddenLabels,setHiddenLabels]=useState(0);
- const dragging=useRef<string|null>(null),hovered=useRef<string|null>(null);
+ const dragging=useRef<string|null>(null);
  const labelFrame=useRef(0),fitted=useRef(false),autoFit=useRef(true);
  const lastReveal=useRef<number|null>(null);
  const rayEndpoints=useRef(new WeakMap<SVGPathElement,{d:string;a:DOMPoint;b:DOMPoint}>());
@@ -161,14 +158,7 @@ export default function GraphCanvas({motion,nodes:incoming=[],active=true,orbitA
   return ()=>{unbind();stopSnap();clearTimeout(sliderTimer.current);cancelAnimationFrame(orbitFrame.current);orbitFrame.current=0;pinching.current=false;};
  },[active,instance,minZoom,maxZoom,orbitEnabled]);
  const latestDraw=useRef(()=>{});
- // Hover changes the glass illumination only. Reprioritizing collision placement
- // under the pointer moves its own hit target and can create an enter/leave loop.
- function followHover(id:string|null){
-  if(hovered.current===id)return;
-  hovered.current=id;
-  surface.current?.illuminate(id);
- }
- const glassCanvas=useRef<HTMLCanvasElement|null>(null);
+ const sky=useRef<HTMLDivElement>(null);
  const cloudSize=useRef<HTMLSpanElement>(null);
  const paintedCamera=useRef<Viewport|null>(null);
  const visibleLabels=useRef<HTMLElement[]>([]);
@@ -178,7 +168,6 @@ export default function GraphCanvas({motion,nodes:incoming=[],active=true,orbitA
   for(const animation of labelAnimations.current)animation.cancel();
   labelAnimations.current.clear();
  }
- const canvasSize=useRef({width:0,height:0});
  const cameraSettle=useRef<ReturnType<typeof setTimeout>|null>(null);
  function settleCamera(){
   if(cameraSettle.current)clearTimeout(cameraSettle.current);
@@ -191,7 +180,7 @@ export default function GraphCanvas({motion,nodes:incoming=[],active=true,orbitA
  const inCameraMotion=useRef(false);
  function followCamera(view:Viewport){
   const base=paintedCamera.current,host=container.current;
-  if(cloudSize.current)cloudSize.current.style.transform=`scale(${cursorCloudScale(view.zoom)})`;
+  if(sky.current)sky.current.style.backgroundPosition=(view.x*.18)+'px '+(view.y*.18)+'px';
   if(!base||!host)return;
   if(!host.classList.contains('camera-travel'))host.classList.add('camera-travel');
   stopLabelMotion();
@@ -204,14 +193,8 @@ export default function GraphCanvas({motion,nodes:incoming=[],active=true,orbitA
   }
   const scale=view.zoom/base.zoom,x=view.x-base.x*scale,y=view.y-base.y*scale;
   const transform=`translate3d(${x}px,${y}px,0) scale(${scale})`;
-  if(glassCanvas.current)glassCanvas.current.style.transform=transform;
   if(leaders.current)leaders.current.style.transform=transform;
-  // Beyond the captured part of the sky, the graph's own vector bodies follow the camera.
-  host.classList.toggle('beyond-glass',Math.abs(x)>canvasSize.current.width*.35||Math.abs(y)>canvasSize.current.height*.35||scale<.66||scale>1.6);
  }
- const glassAnchors=useRef(new Map<string,GlassAnchor>());
- const measuredZoom=useRef(0);
- const surface=useRef<ReturnType<typeof createPrismSurface>|null>(null);
  function arrangeLabels(){
   if(dragging.current||inCameraMotion.current)return;
   cancelAnimationFrame(labelFrame.current);
@@ -219,14 +202,7 @@ export default function GraphCanvas({motion,nodes:incoming=[],active=true,orbitA
    const host=container.current;if(!host||host.inert||!instance)return;
    if(inCameraMotion.current||dragging.current)return;
    const view=instance.getViewport(),zoom=view.zoom;
-   if(turning.current&&zoom===measuredZoom.current){
-    const stones=orbitStones(projected,glassAnchors.current,view);
-    if(stones){
-     const {width,height}=canvasSize.current;
-     surface.current?.draw(width,height,stones);
-     return;
-    }
-   }
+   if(turning.current)return;
    if(cloudSize.current)cloudSize.current.style.transform=`scale(${cursorCloudScale(zoom)})`;
    // Only animate the final change of collision slot after zoom. Stop before
    // the next measurement so an in-flight offset can never distort the solver.
@@ -237,7 +213,6 @@ export default function GraphCanvas({motion,nodes:incoming=[],active=true,orbitA
    paintedCamera.current=view;
    for(const label of visibleLabels.current)label.style.removeProperty('transform');
    trackedZoom.current=zoom;
-   if(glassCanvas.current)glassCanvas.current.style.transform='';
    if(leaders.current)leaders.current.style.transform='';
    host.classList.remove('beyond-glass','dragging-object','camera-travel');
    host.style.setProperty('--label-scale',String(1/zoom));
@@ -248,7 +223,6 @@ export default function GraphCanvas({motion,nodes:incoming=[],active=true,orbitA
    // Measure every label at its native anchor, independent of the previous camera.
    for(const label of labels)label.style.removeProperty('translate');
    const outer=host.getBoundingClientRect();
-   canvasSize.current={width:outer.width,height:outer.height};
    const rect=(el:Element):Box=>{const r=el.getBoundingClientRect();return {x:r.x-outer.x,y:r.y-outer.y,width:r.width,height:r.height};};
    const bounds={x:12,y:12,width:Math.max(0,outer.width-24),height:Math.max(0,outer.height-64)};
    const controlBoxes=Array.from(host.querySelectorAll('.orbit-control,.react-flow__controls,.overview-note')).map(rect);
@@ -273,39 +247,6 @@ export default function GraphCanvas({motion,nodes:incoming=[],active=true,orbitA
     box.x=Math.round(box.x*16)/16;box.y=Math.round(box.y*16)/16;
     return {el,rank:owner.classList.contains('selected')?2:priority?1:0,owner:owner.dataset.id!,path:owner.classList.contains('navigation-mirror'),box,shape:rect(shape),priority,mirror:owner.classList.contains('react-flow__node-mirror')};
    }).sort((a,b)=>b.rank-a.rank||Number(a.mirror)-Number(b.mirror));
-   // Project the material using the same measured screen rectangles as the labels.
-   // React Flow remains the sole owner of node coordinates, hit targets and camera.
-   const bodies=new Map(measured.map(item=>[item.owner,item]));
-   const beams=new Map<string,{mirror:typeof measured[number];active:boolean}>();
-   for(const edge of props.edges||[]){
-    const from=bodies.get(edge.source),to=bodies.get(edge.target);
-    if(!from||!to||from.mirror===to.mirror)continue;
-    const [stone,mirror]=from.mirror?[to,from]:[from,to];
-    const active=mirror.rank===2 || !!edge.data?.active;
-    if(active||!beams.has(stone.owner))beams.set(stone.owner,{mirror,active});
-   }
-   const anchors=new Map<string,GlassAnchor>();
-   const stones=[];
-   for(const item of measured){
-    const {x,y,width,height}=item.shape;
-    const beam=beams.get(item.owner),mirror=beam?.mirror.shape;
-    const material=item.mirror?undefined:{lens:item.el.parentElement?.dataset.lens,focused:item.rank===2,energy:beam?.active?1:item.rank===2?.48:.12};
-    if(material){
-     const light=mirror?{x:mirror.x+mirror.width/2-x-width/2,y:y+height/2-mirror.y-mirror.height/2}:{x:-.85,y:.45};
-     stones.push({...material,id:item.owner,x,y,span:width,light});
-    }
-    const node=instance.getInternalNode(item.owner);
-    if(node){
-     const position=node.internals.positionAbsolute;
-     anchors.set(item.owner,{
-      offset:{x:(x+width/2-view.x)/zoom-position.x,y:(y+height/2-view.y)/zoom-position.y},
-      span:width/zoom/Number(node.data.orbitScale??1),mirrorId:beam?.mirror.owner,material,
-     });
-    }
-   }
-   glassAnchors.current=anchors;measuredZoom.current=zoom;
-   surface.current?.draw(outer.width,outer.height,stones);
-   if(turning.current)return;
    const obstacles=measured.map(item=>item.shape).concat(controlBoxes);
    const peerShapes=[measured.filter(item=>!item.mirror).map(item=>item.shape),measured.filter(item=>item.mirror).map(item=>item.shape)];
 
@@ -383,20 +324,15 @@ export default function GraphCanvas({motion,nodes:incoming=[],active=true,orbitA
   const host=container.current;
   if(!host)return;
   if(matchMedia('(pointer: coarse)').matches){arrangeLabels();return;}
-  const canvas=document.createElement('canvas');
-  canvas.className='prism-surface';
-  canvas.setAttribute('aria-hidden','true');
-  host.prepend(canvas);glassCanvas.current=canvas;
-  surface.current=createPrismSurface(canvas,()=>latestDraw.current());
   const removeSky=mountNightSky(host);
   arrangeLabels();
-  return ()=>{removeSky();surface.current?.dispose();surface.current=null;glassCanvas.current=null;canvas.remove();};
+  return removeSky;
  },[]);
  function fitAll(){
   if(!instance)return;
   stopSnap();autoFit.current=true;
   // The former .25 minimum cropped the graph before fitView could fit it.
-  void instance.fitView({padding:.16,minZoom:.02,maxZoom:1,duration:0}).then(arrangeLabels);
+  void instance.fitView({padding:.09,minZoom:.02,maxZoom:1,duration:0}).then(arrangeLabels);
  }
  useEffect(()=>{
   if(!active){if(turning.current)finishTurn();return;}
@@ -484,8 +420,8 @@ export default function GraphCanvas({motion,nodes:incoming=[],active=true,orbitA
   });});
   return()=>cancelAnimationFrame(frame);
  },[instance,reveal,nodes]);
- return <div className="graph-host" inert={!active} data-orbit-degrees={Math.round(angle*360/fullTurn)} data-dense={incoming.filter(n=>n.type==='spectral').length>14} data-sky-paused={skyPaused} ref={container} onPointerDownCapture={event=>{if((event.target as Element).closest('.react-flow__renderer'))stopSnap();}} onMouseOver={event=>{const id=(event.target as Element).closest<HTMLElement>('.react-flow__node')?.dataset.id||null;followHover(id);}} onMouseLeave={()=>followHover(null)} onBlur={()=>followHover(null)} onFocus={event=>{followHover((event.target as Element).closest<HTMLElement>('.react-flow__node')?.dataset.id||null);}}>
-  <div className="sky-depth" aria-hidden="true"/>
+ return <div className="graph-host constellation" inert={!active} data-orbit-degrees={Math.round(angle*360/fullTurn)} data-dense={incoming.filter(n=>n.type==='spectral').length>14} data-sky-paused={skyPaused} ref={container} onPointerDownCapture={event=>{if((event.target as Element).closest('.react-flow__renderer'))stopSnap();}}>
+  <div ref={sky} className="sky-depth" aria-hidden="true"/>
   <div className="cursor-bloom" aria-hidden="true"><span className="cursor-dust" ref={cloudSize}/></div>
   <ReactFlow {...props} fitView={false} onMoveStart={(event,view)=>{
    if(cameraSettle.current)clearTimeout(cameraSettle.current);
@@ -508,7 +444,7 @@ export default function GraphCanvas({motion,nodes:incoming=[],active=true,orbitA
    if(!pinching.current && snapTarget.current===null){settleCamera();publishView();}
    props.onMoveEnd?.(event,view);
   }} multiSelectionKeyCode={null} selectionKeyCode={null} selectionOnDrag={false} onNodeDragStart={(event,node,items)=>{canceledDrag.current=null;originalPosition.current=nodes.find(n=>n.id===node.id)?.position??null;dragging.current=node.id;container.current?.classList.add('dragging-object');autoFit.current=false;selectOnly(node.id);props.onNodeDragStart?.(event,node,items);}} onNodeDragStop={(event,node,items)=>{if(node.id===canceledDrag.current)return;const original=(n:Node)=>({...n,position:layoutPoint(n.id,n.type,n.position)});props.onNodeDragStop?.(event,original(node),items.map(original));dragging.current=null;arrangeLabels();}} onInit={flow=>{setInstance(flow);props.onInit?.(flow);}} nodes={projected} onNodesChange={changeNodes}>
-   {props.children}<PlanetaryOrbits nodes={nodes}/><Controls showZoom={false} showInteractive={false} onFitView={fitAll}>
+   {props.children}<Controls showZoom={false} showInteractive={false} onFitView={fitAll}>
     <ControlButton aria-label="Zoom In" title="放大" onClick={()=>stepZoom(1)}><Plus/></ControlButton>
     <ControlButton aria-label="Zoom Out" title="缩小" onClick={()=>stepZoom(-1)}><Minus/></ControlButton>
     <ControlButton className="sky-control" disabled={motion.locked} aria-label={skyPaused?'继续星云与环绕星光':'暂停星云与环绕星光'} aria-pressed={skyPaused} title="暂停或继续星云与环绕星光" onClick={motion.toggle}>{skyPaused?<Play/>:<Pause/>}</ControlButton>

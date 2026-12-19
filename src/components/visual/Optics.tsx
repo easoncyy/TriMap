@@ -8,6 +8,7 @@ import {
   type EdgeProps,
   type ReactFlowState,
 } from '@xyflow/react';
+import { KnowledgeStar } from '../OpticalNodes';
 import BaseRay from '../SpectralEdge';
 import { materialOf, traceRays, type Material } from './spectrum';
 import { AddedNodes } from './ObservatoryFrame';
@@ -82,39 +83,6 @@ export function Crystal({ material, selected = false }: { material: Material; se
   );
 }
 
-// Desktop glass comes from GraphCanvas. The same faceted silhouette remains
-// visible during drag, on touch screens and without WebGL.
-function PrismGlass({ selected }: { selected: boolean }) {
-  const id = useId().replace(/[^a-z0-9]/gi, '');
-  return <>
-    <svg aria-hidden="true" viewBox="0 0 120 120" width="100%" height="100%">
-      <defs>
-        <linearGradient id={id} x1="0" y1="0" x2=".86" y2="1">
-          <stop stopColor="#f8ffff" />
-          <stop offset=".44" stopColor="var(--node-color)" stopOpacity=".86" />
-          <stop offset=".53" stopColor="#e3f9ff" stopOpacity=".95" />
-          <stop offset="1" stopColor="var(--node-color)" stopOpacity=".54" />
-        </linearGradient>
-      </defs>
-      <g className="crystal-fallback">
-        <path fill={`url(#${id})`} d="M57 7 16 78 60 107 102 76Z" />
-        <path fill="#162446" opacity=".62" d="M57 7 102 76 60 107Z" />
-        <path fill="#fff3ed" opacity=".65" d="M57 7 16 78 44 59Z" />
-        <path fill="var(--node-color)" opacity=".47" d="M16 78 44 59 102 76 60 107Z" />
-        <path fill="#fff" opacity=".22" d="M44 59 60 107 16 78Z" />
-        <polyline points="16,78 57,7 102,76 60,107 16,78 60,68 102,76" stroke="#e7faff" strokeWidth="1.5" fill="none" opacity=".74" />
-        <line x1="57" y1="7" x2="60" y2="107" stroke="white" opacity=".75" />
-      </g>
-      {selected && <g fill="none" stroke="var(--atlas-source-gold)" strokeWidth="1.8">
-        <circle cx="60" cy="60" r="56" opacity=".74" strokeDasharray="26 62" transform="rotate(-13 60 60)"/>
-        <ellipse cx="60" cy="66" rx="58" ry="18" transform="rotate(-22 60 66)" strokeWidth="1.35" opacity=".92"/>
-        <circle cx="8" cy="82" r="2.5" fill="white"/>
-      </g>}
-    </svg>
-    {selected && <><i className="facet-sheen" /><i className="satellite-plane"><i className="satellite-turn" /></i></>}
-  </>;
-}
-
 export function KnowledgePrism({ id, data, selected }: NodeProps) {
   const added = useContext(AddedNodes)?.has(id);
   const level = useStore((state) => scene(state).levels.get(id));
@@ -137,7 +105,7 @@ export function KnowledgePrism({ id, data, selected }: NodeProps) {
         aria-hidden="true"
         style={{ transform: 'scale(' + Number(data.orbitScale ?? 1) + ')' }}
       >
-        <PrismGlass selected={selected || root} />
+        <KnowledgeStar root={root} id={id} />
       </div>
       <div className="graph-label">
         <strong>{String(data.title)}</strong>
