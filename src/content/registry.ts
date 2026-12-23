@@ -1,3 +1,4 @@
+import { graspResearch } from './grasp-research';
 import { aggregate } from './aggregate';
 import type { ContentModule } from './contract';
 import { seed } from '../lib/seed';
@@ -26,6 +27,7 @@ export const modules: ContentModule[] = [
   journeys,
   references,
   revisions,
+  graspResearch,
 ];
 
 export const courseSeed = aggregate(seed, modules);
