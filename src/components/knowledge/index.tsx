@@ -126,7 +126,7 @@ export function KnowledgeCard({ graph, selected, relation, onCompare, onVisit, o
               {!relation && (
                 <>
                   <small>
-                    {selected?.kind} · {selected?.status}
+                    {selected?.kind}
                   </small>
                   <h2>{selected?.title}</h2>
                 </>

@@ -154,7 +154,7 @@ export default function ObservatoryHome({
   };
   const menu = useRef<HTMLButtonElement>(null);
   const base = mapPath + '?atlas=g65';
-  const map = base + '&lens=domain&focus=task';
+  const map = base + '&view=graph&lens=domain&focus=task';
   const lab = base + '&study=lab';
   const research = base + '&study=research';
 
@@ -208,6 +208,7 @@ export default function ObservatoryHome({
           <a href={base + '&study=journeys'}>学习路线</a>
           <a href={lab}>实验室</a>
           <a href={research}>研究档案</a>
+          <a href="/showcase.html">G65 · 展示与更新</a>
         </nav>
       </header>
       <main>

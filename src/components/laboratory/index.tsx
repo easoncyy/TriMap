@@ -34,13 +34,13 @@ export function LaboratoryPreview({ experimentId = 'exp-a', report, graph, onLoc
               </button>
             ))}
           </nav>
-          {graph && <span>{tab === 'A' ? '二维模拟 · 待作者复核' : '实拍报告 · 本机读取'}</span>}
+          {graph && <span>{tab === 'A' ? '二维模拟' : '实拍报告 · 本机读取'}</span>}
         </header>
         {tab === 'A' ? (
           <>
             <div className={s.heading}>
               <h2>推理更快，误差一定更小吗？</h2>
-              {!graph && <span>二维模拟 · 待作者复核</span>}
+              {!graph && <span>二维模拟</span>}
             </div>
             <Simulation />
           </>

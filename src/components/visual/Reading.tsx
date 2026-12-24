@@ -62,7 +62,7 @@ export function PaperCard({ item }: { item: Reference }) {
 export function QuestionCard({ item, children }: { item: ResearchQuestion; children?: ReactNode }) {
   return (
     <article className={r.record} data-question="">
-      <small>研究问题 · {item.review}</small>
+      <small>研究问题</small>
       <h3>{item.question}</h3>
       {children}
     </article>
@@ -74,14 +74,14 @@ export function ExperimentReport({ item }: { item: Experiment }) {
     <article className={r.record}>
       <small>
         {{ code: '代码实验', simulation: '模拟实验', device: '设备实验' }[item.kind]} ·{' '}
-        {{ planned: '计划中', running: '进行中', completed: '已完成' }[item.state]} · {item.review}
+        {{ planned: '计划中', running: '进行中', completed: '已完成' }[item.state]}
       </small>
       <h3>{item.title}</h3>
       <p>{item.protocol}</p>
       {item.results.map((result) => (
         <section key={result.id}>
           <small>
-            {result.recordedAt} · {result.review}
+            {result.recordedAt}
           </small>
           <p>{result.conditions}</p>
           <p>{result.observation}</p>
@@ -111,7 +111,7 @@ export function Timeline({
         .map((e) => (
           <article key={e.id} data-research-record={e.id}>
             <small>
-              {e.date} · {e.review}
+              {e.date}
             </small>
             <h3>修改依据</h3>
             <p>{e.reason}</p>

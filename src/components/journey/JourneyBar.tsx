@@ -79,7 +79,7 @@ export function JourneyBar({ journey: j, index, onStep, onExit, study, onVisit }
           </button>
         ))}
         {reading && <button onClick={() => onVisit({ kind: 'reference', id: reading })}>拓展阅读</button>}
-        <small>引导问题待作者复核</small>
+        <small>沿途思考</small>
       </footer>
     </section>
   );

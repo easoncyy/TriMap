@@ -43,7 +43,7 @@ export default function CourseArchive({
           {events.map((event) => (
             <article key={event.id}>
               <small>
-                <time>{event.date}</time> · {event.track} · {event.review}
+                <time>{event.date}</time> · {event.track}
               </small>
               <h3>{event.title}</h3>
               <p>{event.detail}</p>

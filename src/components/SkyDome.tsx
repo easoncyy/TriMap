@@ -5,7 +5,7 @@ import {aim,arc,camera,lift,project,skyHash,type XY} from '@/lib/celestial';
 import type {CameraSnapshot,RevealRequest} from '@/lib/exploration-navigation';
 
 type Props={
- overview:boolean;initial:string[];
+ panorama?:boolean;overview:boolean;initial:string[];
  positions:Record<string,XY>;
  nodes:{id:string;position:XY;selected:boolean;data:{title:string;lightSource:boolean}}[];
  edges:{id:string;source:string;target:string;ariaLabel:string;data:{active:boolean;near:boolean}}[];
@@ -61,8 +61,17 @@ export default function SkyDome(props:Props){
 
    const xs=framePoints.map(p=>p.x),ys=framePoints.map(p=>p.y);
    const x0=(Math.max(...xs)+Math.min(...xs))/2,y0=(Math.max(...ys)+Math.min(...ys))/2;
-   const radius=Math.max(260,...all.map(p=>Math.hypot(p.x-x0,p.y-y0)))*1.55;
+   const radius=Math.max(260,...(latest.current.panorama?framePoints:all).map(p=>Math.hypot(p.x-x0,p.y-y0)))*1.55;
+   const wide=latest.current.panorama;
+   const outer=wide?nodes.filter(n=>!latest.current.initial.includes(n.id)): [];
    directions=new Map(nodes.map(n=>[n.id,lift((n.position.x-x0)/radius,(n.position.y-y0)/radius)]));
+   // Spread the remaining catalogue over the sky outside the central constellation.
+   outer.forEach((n,i)=>{
+    const z=.38-1.36*(i+.5)/outer.length;
+    const theta=i*2.399963229728653+.22*skyHash(n.id);
+    const r=Math.sqrt(1-z*z);
+    directions.set(n.id,{x:r*Math.cos(theta),y:r*Math.sin(theta),z});
+   });
    if(reveal&&lastEpoch!==reveal.epoch){
     lastEpoch=reveal.epoch;
     if(reveal.restore)view={...reveal.restore.viewport};
@@ -70,7 +79,7 @@ export default function SkyDome(props:Props){
     latest.current.handled(lastEpoch);
    }
    const extent=Math.max(.01,...(full?all:framePoints).map(p=>Math.max(Math.abs(p.x-x0)/w,Math.abs(p.y-y0)/h)));
-   scale=Math.min(Math.min(w,h)*2.3,.435*radius/extent)*view.zoom;
+   scale=(wide?Math.min(w,h)*(full ? .27 : .51):Math.min(Math.min(w,h)*2.3,.435*radius/extent))*view.zoom;
    const rotate=camera(view.x,view.y),cx=w/2,cy=h/2;
    const screen=(p:ReturnType<typeof lift>)=>project(p,scale,cx,cy);
    const fov=4*Math.atan(w/(2*scale))*180/Math.PI;
@@ -92,10 +101,12 @@ export default function SkyDome(props:Props){
    ctx.globalAlpha=1;
    const world=new Map([...directions].map(([id,v])=>[id,rotate(v)]));
    segments=[];points=[];labels=[];
+   const peripheral=new Set(outer.map(n=>n.id));
    for(const e of edges){
     const a=world.get(e.source),b=world.get(e.target);
     if(!a||!b)continue;
     const active=e.data.active||hover===e.id,near=e.data.near||hover===e.source||hover===e.target;
+    if(!active&&!near&&(peripheral.has(e.source)||peripheral.has(e.target)))continue;
     ctx.strokeStyle=active?'#ffe1a4':near?'#a2d4ff':'#7faee8';
     ctx.globalAlpha=spot&&!spot.edges.has(e.id) ? .14 : active ? 1 : near ? .85 : .54;
     ctx.lineWidth=active?1.65:1;
@@ -137,7 +148,7 @@ export default function SkyDome(props:Props){
     const n=byId.get(p.id)!,major=n.rank>=8;
     if(!major&&n.rank<Math.max(0,.46-view.zoom*.3))continue;
     ctx.font=(major?'15':'12')+'px "Microsoft YaHei",sans-serif';
-    const text=n.data.title,width=ctx.measureText(text).width+10;
+    const text=n.data.title.length>28?n.data.title.slice(0,26)+'…':n.data.title,width=ctx.measureText(text).width+10;
     const choices=[[14,-10],[-width-14,-10],[-width/2,14],[-width/2,-35],[10,9],[-width-10,-29]];
     for(const [dx,dy] of choices){
      const box={id:p.id,x:p.x+dx,y:p.y+dy,w:width,h:21};

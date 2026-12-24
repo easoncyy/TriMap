@@ -119,7 +119,7 @@ export function Evidence({ study, onVisit, ids }: { ids?: string[] } & Navigatio
       return (
         <section key={e.id}>
           <small>
-            {e.type} · {e.verification} · {e.review}
+            {e.type} · {e.verification}
           </small>
           <p>{e.detail}</p>
           {e.locator && <p>{e.locator}</p>}
@@ -135,7 +135,7 @@ export function Claims({ study, onVisit, ids }: { ids?: string[] } & Navigation)
     .map((c) => (
       <section key={c.id}>
         <small>
-          {c.type} · {c.review}
+          {c.type}
         </small>
         <p>{c.statement}</p>
         {study.data.evidence
@@ -246,6 +246,25 @@ function Related({
   );
 }
 
+const caseNotes: Record<string,string> = {
+  task:'把杯子放到指定区域，先分别记录是否找对、夹稳、放准。夹住后滑落和伸手时扑空都算失败，但前者需要检查夹持，后者要回看位置估计与时间戳。',
+  vision:'画面里框对了杯子，夹爪仍可能碰到桌面。把目标框中心投到深度图检查，若中心落在空杯内部，测得的可能是杯底深度。此时要先确认接触位置。',
+  latency:'从模型收到输入到给出结果只算一段。若杯子以每秒 200 毫米匀速移动，观测每旧 50 毫秒，直接沿用旧位置就会差 10 毫米。静止目标没有这项位移。',
+  feedback:'重看一帧能更新位置，但如果夹爪已经遮住杯子，最新一帧也可能更差。比较两次观测时，同时记下时间戳与可见程度。',
+  infra:'一次抓空应先查拍摄、入队、推理完成和执行四个时间点。若延迟尖峰来自排队，单独加速模型可能仍赶不上目标。',
+  'infra-e2e':'从拍摄到动作生效计时。假设模型节约 30 毫秒，排队却增加 40 毫秒，执行时看到的场景反而旧了 10 毫秒。这是算例，需用同一时钟实测。',
+  'infra-scheduling':'等更多帧一起算，最早到达的帧等得最久。固定输入频率，比较不同批量下每秒处理帧数和最慢一批请求的等待时间，才能发现吞吐提升的代价。',
+  'infra-triton':'用它研究服务端怎样合并请求。回放相同到达序列，分别关闭和启用动态批处理，记录排队时间与吞吐。单路低频相机可能等不到第二个请求。',
+  'infra-tensorrt':'比较优化前后的同一批杯子图像，固定硬件和输入尺寸，预热后既测耗时也核对杯沿定位偏差。只看引擎耗时会漏掉图像搬运的代价。',
+  'infra-batch-question':'假设每秒处理的图像更多，但机械臂取到的仍是队头旧帧。我们会先比较动作发生时帧龄的第 95 百分位，再看吞吐。两者可能给出相反排序。',
+  'infra-speed-question':'在实验 A 的转弯轨迹中，70 毫秒推理配合周期重观测有 260 帧达标，同耗时结合外推后有 480 帧达标。策略也影响结果，不能凭耗时给系统排名。',
+  question:'实验 A 转弯组中，匀速外推从 70 毫秒改到 15 毫秒，达标帧从 304 增到 423。但 15 毫秒只沿用旧位置时仅 8 帧达标。比较速度前先固定策略。',
+  comparison:'比较两条路线要一次只改一个因素。先固定外推策略比较延迟，再固定延迟比较策略。否则无法把误差变化归给其中任何一项。',
+  experiment:'复算实验 A 时按 case 分组，将 within 列求和再除以组内帧数。每组 4 条轨迹各 120 帧，同一轨迹的相邻帧有关联，不能当作 480 次独立抓取。',
+  course:'先画出从拍摄到夹取的时间线，再读实验 A，试着解释为什么同样的推理耗时会出现不同误差。解释不通时回查策略和观测时间。',
+  'app-learning':'给一次抓空录像标出最后看清杯子和夹爪闭合的时刻。若缺少同步位置记录，只能列出可能原因，不能直接断定模型过慢。'
+};
+
 export function KnowledgeReader({
   node: n,
   onCompare,
@@ -276,13 +295,19 @@ export function KnowledgeReader({
   return (
     <div className="study-reader">
       <small>
-        {[x?.nameEn, x?.difficulty, x?.minutes && x.minutes + ' 分钟', x?.review].filter(Boolean).join(' · ')}
+        {[x?.nameEn, x?.difficulty, x?.minutes && x.minutes + ' 分钟'].filter(Boolean).join(' · ')}
       </small>
       {summary && (
         <Section title="30 秒概览">
           <p>{summary}</p>
           <MediaList items={overview?.media} />
           {citations(overview?.referenceIds)}
+        </Section>
+      )}
+      {caseNotes[n.id] && (
+        <Section title="G65 的理解 · 桌面抓放">
+          <p>{caseNotes[n.id]}</p>
+          <a href="/showcase.html#evidence">课堂案例 · 延迟与运动误差 ↗</a>
         </Section>
       )}
       <button onClick={onCompare}>加入比较</button>

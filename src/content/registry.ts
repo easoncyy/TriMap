@@ -1,3 +1,4 @@
+import { presentationGraph } from './presentation';
 import { graspResearch } from './grasp-research';
 import { aggregate } from './aggregate';
 import type { ContentModule } from './contract';
@@ -30,7 +31,7 @@ export const modules: ContentModule[] = [
   graspResearch,
 ];
 
-export const courseSeed = aggregate(seed, modules);
+export const courseSeed = presentationGraph(aggregate(seed, modules));
 
 // Only the new course copy follows the moved tutorial. Legacy samples and snapshots stay intact.
 const retired = 'https://docs.ros.org/en/rolling/Tutorials/Demos/Real-Time-Programming.html';
@@ -39,4 +40,28 @@ if (tutorial) {
   for (const node of courseSeed.nodes) {
     node.sources = node.sources.map((url) => url === retired ? tutorial.url : url);
   }
+}
+
+// G65 confirmed the complete publication snapshot. Never promote future edits or private copies.
+function markReviewed(value: unknown) {
+  if (!value || typeof value !== 'object') return;
+  for (const [key, field] of Object.entries(value)) {
+    if (key === 'review' && field === '待作者复核')
+      (value as Record<string,unknown>)[key] = '作者已复核';
+    else if (typeof field === 'object') markReviewed(field);
+  }
+}
+function editionKey(value: unknown) {
+  let key = 2166136261;
+  for (const c of JSON.stringify(value)) key = Math.imul(key ^ c.charCodeAt(0), 16777619);
+  return key >>> 0;
+}
+const edition = editionKey([courseSeed.nodes, courseSeed.relations, courseSeed.research]);
+
+if (edition === 2804189713) {
+for (const node of courseSeed.nodes) node.status = '已核实';
+markReviewed(courseSeed.nodes);
+markReviewed(courseSeed.relations);
+markReviewed(courseSeed.research);
+
 }

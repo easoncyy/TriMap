@@ -93,7 +93,7 @@ export function Detection({ tab, report }: { tab: 'B' | 'C'; report?: DetectionR
       ) : (
         <>
           <p>
-            {data.model} · {data.device} · {data.memoryType} · 待作者复核
+            {data.model} · {data.device} · {data.memoryType}
           </p>
           {!b && (
             <div className={s.bars}>

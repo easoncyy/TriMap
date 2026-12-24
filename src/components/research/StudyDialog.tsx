@@ -274,7 +274,7 @@ function Comparison({ study, pair, onPair, onVisit }: Navigation & PickPair) {
         <>
           {diff.curated && (
             <Section title={diff.curated.title}>
-              <small>{diff.curated.review}</small>
+
               <dl>
                 {diff.curated.criteria.map((item, i) => {
                   const sep = item.indexOf('｜');
@@ -367,7 +367,7 @@ function Research({ target, ...nav }: Navigation & Pick<Props, 'target'>) {
       </div>
       {q && (
         <Section title={q.question}>
-          <small>{q.review}</small>
+
           <Claims {...nav} ids={q.claimIds} />
           {q.nodeIds
             .flatMap((id) => study.byId.get(id)?.extension?.sections ?? [])
@@ -386,7 +386,7 @@ function Research({ target, ...nav }: Navigation & Pick<Props, 'target'>) {
           data-added={r.changes?.some((c) => c.startsWith('新增')) || undefined}
         >
           <small>
-            {r.date.slice(0, 10)} · {r.review || '图谱发布记录'}
+            {r.date.slice(0, 10)}
           </small>
           <h3>修改依据</h3>
           <p>{r.reason}</p>
@@ -560,15 +560,14 @@ export function StudyDialog({
                       <article key={e.id}>
                         <small>
                           {{ code: '代码运行', simulation: '模拟实验', device: '设备实验' }[e.kind]} ·{' '}
-                          {{ planned: '计划中', running: '进行中', completed: '已完成' }[e.state]} ·{' '}
-                          {e.review}
+                          {{ planned: '计划中', running: '进行中', completed: '已完成' }[e.state]}
                         </small>
                         <h3>{e.title}</h3>
                         <p>{e.protocol}</p>
                         {e.results.map((r) => (
                           <section key={r.id}>
                             <small>
-                              {r.recordedAt} · {r.review}
+                              {r.recordedAt}
                             </small>
                             <p>{r.conditions}</p>
                             <p>{r.observation}</p>

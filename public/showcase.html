@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>模型更快，杯子就抓得更稳吗？ · G65</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#080e1c;color:#edf2ff;font:clamp(17px,1.55vw,26px)/1.65 system-ui}main{max-width:56em;margin:auto;padding:0 6vw}section{min-height:95svh;display:flex;flex-direction:column;justify-content:center;padding:3em 0;border-bottom:1px solid #364152}a,summary,small{color:#94e4da;text-underline-offset:.25em}summary{cursor:pointer}h1,h2{line-height:1.28;margin:.45em 0}h1{font-size:2.35em}p{margin:.55em 0;color:#c7cee1}strong{color:#ffd199}article{border-left:2px solid #6e81c4;padding-left:1em;margin:.5em 0}table{text-align:left;border-collapse:collapse;font-variant-numeric:tabular-nums}td,th{border-bottom:1px solid #374158;padding:.4em}nav{margin-top:1em;font-size:.85em}a{display:inline-block;margin-right:1em}small{letter-spacing:.09em}details{margin:.5em 0}
+</style><main>
+<section id="start"><small>G65　/　具身视觉 · 应用与支撑技术　　01</small>
+<h1>模型更快，<br>杯子就抓得更稳吗？</h1>
+<p>相机拍下杯子后，杯子又移动了。机械臂该伸向刚才看到的位置，还是预测它将到达的位置？</p>
+<p>从桌面抓放出发，我们只追踪从视觉观测到动作执行的时间差。本次用二维仿真讨论定位误差，暂不讨论夹持力和硬件设计。</p>
+<nav><a href="#maps">沿三张图找答案 ↓</a><a href="#evidence">看数据</a><a href="#change">互评后的修改</a></nav></section>
+<section id="maps"><small>02　/　同一帧图像，三个问题</small><h2>时间花在哪儿？</h2>
+<article><a target="_blank" href="/map/?atlas=g65&lens=domain&focus=infra-scheduling">领域 · 排队与批处理调度 ↗</a><p>相机每隔 20 毫秒送一帧。假设凑齐四帧才处理，第一帧已经等了 60 毫秒。即使模型瞬间算完，旧画面也追不上运动中的杯子。</p></article>
+<article><a target="_blank" href="/map/?atlas=g65&lens=ecology&focus=infra-triton">生态 · Triton ↗</a><p>把“等待”变成可检验的设置。设想用相同请求序列对比开启和关闭动态批处理，记录排队时间和每秒完成的请求数。这项对照尚未运行。</p></article>
+<article><a target="_blank" href="/map/?atlas=g65&lens=cognition&focus=infra-batch-question">认知 · 吞吐提升是否牺牲控制时效？ ↗</a><p>回到调度节点，沿另一条关系追问。每秒算得多，动作依据的图像就更新吗？需要同时检查动作发生时图像有多旧。</p></article>
+<nav><a href="#evidence">先单独检验延迟与策略 ↓</a></nav></section>
+<section id="evidence"><small>03　/　实验 A · 二维转弯轨迹 · 每组 480 帧</small><h2>把推理时间和策略分开比较</h2>
+<p>每格为位置误差在 20 毫米以内的帧数。每组 4 个种子 × 120 帧，平均速率 200 毫米/秒，单轴噪声 ±2 毫米。</p>
+<table><tr><th>策略</th><th>70 ms 推理</th><th>15 ms 推理</th></tr>
+<tr><td>沿用旧位置</td><td>0 / 480</td><td>8 / 480</td></tr>
+<tr><td>匀速外推</td><td><strong>304 / 480</strong></td><td><strong>423 / 480</strong></td></tr>
+<tr><td>周期重观测</td><td>260 / 480</td><td>477 / 480</td></tr>
+<tr><td>重观测＋外推</td><td>480 / 480</td><td>480 / 480</td></tr></table>
+<details><summary>先横看，再竖看。能得出什么结论？</summary><p>横看外推，达标比例从 63.3% 升至 88.1%。竖看 15 ms，沿用旧位置仅 8 帧达标。组合策略两组均达标，当前阈值已无法区分它们的误差大小。</p></details>
+<p>相邻帧有关联。这里没有测真实抓取、服务吞吐或机械臂安全性。</p>
+<nav><a href="experiments/a/raw.csv" download>原始 CSV</a><a href="experiments/a/summary.json" target="_blank">仿真参数</a><a href="#change">改了什么 ↓</a></nav></section>
+<section id="change"><small>04　/　互评后的修改 · 课堂展示版</small><h2>从“模型耗时”追到“动作时的误差”</h2>
+<p>互评指出，单看节点定义不容易理解关联，也看不出修改依据。以推理延迟为例，定义告诉我们模型算了多久，却没有回答抓空的原因。</p>
+<p>这次给 16 张核心卡补上抓放场景、反例或验证方法，并把判断连回实验 A。复算时筛选 A3-70-velocity 和 A3-15-velocity，分别对 within 列求和。</p>
+<p><strong>认识变化</strong>　只比较模型速度会漏掉排队、目标运动和纠偏策略。现在我们会先固定策略比较速度，再固定速度比较策略。</p>
+<nav><a target="_blank" href="/map/?atlas=g65&focus=question">查看认知卡 ↗</a><a href="#next">还缺什么 ↓</a></nav></section>
+<section id="next"><small>05　/　下一次验证</small><h2>如果杯子突然停下呢？</h2>
+<p>匀速外推可能越过目标。下一步用同一批急停轨迹，固定采样频率、噪声和推理时间，对照沿用旧位置与外推，单独统计急停后前五帧的误差。</p>
+<p>若外推误差反而增大，就要缩小结论的适用范围。还需要独立真机试验，才能讨论夹取与放置是否成功。</p>
+<nav><a href="#start">回到开场 ↑</a><a href="/map/?atlas=g65&view=graph&focus=question" target="_blank">进入工作区 · 选择「反馈」</a></nav></section>
+</main></html>
