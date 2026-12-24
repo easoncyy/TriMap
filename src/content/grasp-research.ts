@@ -12,11 +12,14 @@ const rows=[
 ] as const;
 
 const nodes:KnowledgeNode[]=[],relations:Relation[]=[];
+function graspNodeId(lens:KnowledgeNode['lens'],key:string){
+ return 'node-'+(lens==='ecology'?'ecosystem':lens)+'-grasp-'+key;
+}
 function connect(source:string,target:string,label:string,reason:string){
- relations.push({id:'grasp-rel-'+source+'-'+target,source,target,label,reason});
+ relations.push({id:'rel-grasp-'+source+'-'+target,source,target,label,reason});
 }
 for(const [i,[key,url,method,summary,body,resource,intro,guide,question,hypothesis,plan]] of rows.entries()){
- const d='grasp-d-'+key,e='grasp-e-'+key,q='grasp-q-'+key;
+ const d=graspNodeId('domain',key),e=graspNodeId('ecology',key),q=graspNodeId('cognition',key);
  function add(id:string,lens:KnowledgeNode['lens'],kind:string,title:string,summary:string,body:string,heading:string){
   nodes.push({id,lens,title,kind,summary,body,sources:[url],x:240+i*320,y:820,status:'待核实',
    extension:{review:'待作者复核',minutes:2,difficulty:'进阶',sections:[{heading,body}]}});
@@ -38,11 +41,11 @@ for(const [from,to,label,reason] of [
  ['vision-depth-estimation','depth','修正局部误差','透明区域的深度异常需要单独处理。'],
  ['vision-grasp-pose','pose','保留备选','一个物体位姿可以对应多个夹爪姿态。'],
  ['latency','track','约束时效','跟踪结果必须在执行时仍有效。'],
-] as const)connect(['pose'].includes(from)?'grasp-d-'+from:from,'grasp-d-'+to,label,reason);
-connect('lerobot','grasp-e-pose','对照数据用途','区分机器人示范轨迹与单帧抓取姿态标注，两者不能直接互换。');
-connect('grasp-e-pose','grasp-e-depth','扩展材质场景','透明物体需要额外的深度参考。');
-for(const key of ['collision','seal','track','eval'])connect('grasp-e-pose','grasp-e-'+key,'项目关联',nodes.find(n=>n.id==='grasp-e-'+key)!.summary);
-connect('question','grasp-q-track','追查延迟','运动目标会放大延迟造成的位置偏差。');
-connect('question','grasp-q-eval','区分指标','推理速度和离线分数都不足以单独说明任务可靠性。');
-for(const key of ['depth','pose','collision','seal'])connect('grasp-q-eval','grasp-q-'+key,'拆分失败原因',nodes.find(n=>n.id==='grasp-q-'+key)!.summary);
+] as const)connect(from==='pose'?graspNodeId('domain',from):from,graspNodeId('domain',to),label,reason);
+connect('lerobot',graspNodeId('ecology','pose'),'对照数据用途','区分机器人示范轨迹与单帧抓取姿态标注，两者不能直接互换。');
+connect(graspNodeId('ecology','pose'),graspNodeId('ecology','depth'),'扩展材质场景','透明物体需要额外的深度参考。');
+for(const key of ['collision','seal','track','eval'])connect(graspNodeId('ecology','pose'),graspNodeId('ecology',key),'项目关联',nodes.find(n=>n.id===graspNodeId('ecology',key))!.summary);
+connect('question',graspNodeId('cognition','track'),'追查延迟','运动目标会放大延迟造成的位置偏差。');
+connect('question',graspNodeId('cognition','eval'),'区分指标','推理速度和离线分数都不足以单独说明任务可靠性。');
+for(const key of ['depth','pose','collision','seal'])connect(graspNodeId('cognition','eval'),graspNodeId('cognition',key),'拆分失败原因',nodes.find(n=>n.id===graspNodeId('cognition',key))!.summary);
 export const graspResearch:ContentModule={nodes,relations};
