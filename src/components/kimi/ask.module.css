@@ -1,0 +1,127 @@
+.ask {
+  --gold: #f2d59f;
+  margin: 16px 0;
+  color: var(--atlas-reading-ink);
+  font: 14px/1.65 var(--ui);
+  text-align: left;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.ask button.toggle,
+.ask .actions button {
+  margin: 0;
+  min-height: 44px;
+  border: 1px solid #d9bc864f;
+  border-radius: 7px;
+  color: var(--gold);
+  background: #e9c5890a;
+  padding: 8px 12px;
+  font: 550 14px/1.5 var(--ui);
+}
+.ask button.toggle {
+  display: flex;
+  width: 100%;
+  justify-content: flex-start;
+  gap: 9px;
+}
+.toggle span {
+  margin-left: auto;
+  font-size: 13px;
+  color: var(--atlas-reading-muted);
+}
+.toggle[aria-expanded='true'] svg:last-child {
+  transform: rotate(180deg);
+}
+.ask form {
+  margin: 16px 0;
+  display: grid;
+  gap: 8px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.ask form label {
+  font: 550 15px/1.5 var(--ui);
+  color: inherit;
+}
+.ask form textarea {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: 10px 12px;
+  border-radius: 6px;
+  border: 1px solid var(--atlas-line);
+  color: var(--atlas-reading-ink);
+  font: 16px/1.6 var(--ui);
+  background: #090e174d;
+  resize: vertical;
+  min-height: 100px;
+}
+.ask form textarea:focus-visible,
+.ask summary:focus-visible,
+.response:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+.actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  color: var(--atlas-reading-muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.ask .actions button:enabled {
+  background: var(--gold);
+  color: #171a24;
+}
+.ask .actions button:enabled:hover {
+  color: #10131a;
+  background: #ffe7ba;
+}
+.ask button.toggle:hover {
+  background: #e9c58919;
+}
+.ask button:enabled:active {
+  transform: translateY(1px);
+}
+.ask [role='alert'],
+.ask .response small {
+  color: var(--gold);
+}
+.response {
+  border-top: 1px solid var(--atlas-reading-line);
+  padding: 14px 0 2px;
+}
+.response strong {
+  display: block;
+  margin: 10px 0 4px;
+  font-size: 15px;
+}
+.ask .response p {
+  font: 15px/1.8 var(--ui);
+  margin: 4px 0 14px;
+  color: #dce1ed;
+  white-space: pre-wrap;
+}
+.response details {
+  border-bottom: 1px solid var(--atlas-reading-line);
+}
+.response summary {
+  padding: 11px 0;
+  cursor: pointer;
+  color: var(--gold);
+}
+.response summary:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ask button {
+    transition: none;
+  }
+  .ask button:enabled:active {
+    transform: none;
+  }
+}

@@ -4,6 +4,8 @@
 
 前端直接复用 src/components，通过 esbuild 构建；API 使用 Pages advanced-mode Worker，复用原 API 流程，通过薄层 Request/Response 适配连接 D1。原 Next.js + 本地 SQLite 保留。
 
+可选的 [问 Kimi](../docs/kimi.md) 使用 Pages 加密 Secret `KIMI_API_KEY` 和服务端变量 `KIMI_CALL_LIMIT`。全站默认累计 50 次，D1 复用 settings 表。
+
 ## 部署与更新
 
 在 cloudflare 目录运行 `npm ci`、`npm run build`，然后执行 `node node_modules/wrangler/bin/wrangler.js pages deploy dist --project-name trimap-spectrum-atlas --branch main`。固定 Wrangler 4.92.0；较新版本的 Pages 命令可能自动迁移到 Workers/OpenNext，不要无意升级。

@@ -1,4 +1,5 @@
 'use client';
+import { AskKimi } from '../kimi/AskKimi';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, House, Maximize2 } from 'lucide-react';
 import { PointerLight } from '../research/PointerLight';
@@ -11,6 +12,7 @@ import styles from '../research/study.module.css';
 
 export { KnowledgeReader, RelationReader, Source } from './Readers';
 type Props = CourseContext & {
+  allowKimi?: boolean;
   study?: Study;
   onCompare: (id: string) => void;
   onVisit: (v: Visit) => void;
@@ -57,7 +59,7 @@ function ReadingIndex({ container }: { container: React.RefObject<HTMLDialogElem
 
 // ReadingPanel owns the mobile dialog, panel offsets, history stack and navigation.
 // Desktop enlargement opens above that panel without resizing the underlying canvas.
-export function KnowledgeCard({ graph, selected, relation, onCompare, onVisit, onLocate, study }: Props) {
+export function KnowledgeCard({ allowKimi, graph, selected, relation, onCompare, onVisit, onLocate, study }: Props) {
   const data = useMemo(() => study ?? createStudy(graph), [graph, study]);
   const [full, setFull] = useState(false);
   const motion = useMotion();
@@ -73,6 +75,7 @@ export function KnowledgeCard({ graph, selected, relation, onCompare, onVisit, o
   }, [full, key]);
   if (!selected && !relation) return <p>选择一个节点或关系连线开始阅读。</p>;
   const nav = {
+    Assistant: allowKimi ? AskKimi : undefined,
     study: data,
     onVisit: (v: Visit) => {
       setFull(false);

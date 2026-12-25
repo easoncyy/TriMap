@@ -1,3 +1,4 @@
+import {readUsage, takeCall} from '../src/lib/kimi/quota';
 import {course,courseIdentity} from '../src/lib/course';
 import {courseSeed} from '../src/content/registry';
 import {environment} from './context';
@@ -22,3 +23,10 @@ export async function createAtlas(visitor:string,title:string,ownerName:string,s
 export async function updateMetadata(id:string,title:string,description:string,ownerName:string,isPublic:boolean){await db().prepare(`UPDATE atlases SET title=?,description=?,owner_name=?,public=?,updated_at=? WHERE id=? AND NOT EXISTS (SELECT 1 FROM settings WHERE key='content_maintenance')`).bind(title,description,ownerName,Number(isPublic),new Date().toISOString(),id).run();}
 export async function readStore(id='official'):Promise<Store>{const row=await atlasRecord(id);if(!row)throw Error('图谱不存在');return JSON.parse(row.state);}
 export async function updateStore<T>(fn:(s:Store)=>T,id='official'):Promise<T>{const row=await atlasRecord(id);if(!row)throw Error('图谱不存在');const state=JSON.parse(row.state),result=fn(state);const r=await db().prepare(`UPDATE atlases SET state=?,updated_at=? WHERE id=? AND state=? AND NOT EXISTS (SELECT 1 FROM settings WHERE key='content_maintenance')`).bind(JSON.stringify(state),new Date().toISOString(),id,row.state).run();if(!r.meta.changes)throw Error('内容已更新，请刷新后重试');return result;}
+
+export async function readKimiUsage() {
+  return db().prepare(readUsage).first();
+}
+export async function reserveKimiCall(limit: number) {
+  return db().prepare(takeCall).bind(limit, limit).first();
+}

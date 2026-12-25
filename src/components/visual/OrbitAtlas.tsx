@@ -1,4 +1,5 @@
 'use client';
+import { AskKimi } from '../kimi/AskKimi';
 
 import {
   useEffect,
@@ -238,7 +239,7 @@ export default function OrbitAtlas({ graph, startAtMap, failed, motion }: Props)
       window.prompt('复制当前知识点链接', href);
     }
   }
-  const nav = { study: ui.study, onVisit: ui.onVisit };
+  const nav = { Assistant: AskKimi, study: ui.study, onVisit: ui.onVisit };
   const paused = motion.still || !!ui.dialog || !!detail;
   const select = (i: number) => {
     if (nodes[i]) setFocus(nodes[i].id);
