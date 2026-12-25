@@ -4,6 +4,8 @@ TriMap 是一个以光谱为视觉语言的本地知识图谱原型。项目围�
 
 本分支的课程入口为 [/map/?atlas=g65&lens=domain&focus=task](/map/?atlas=g65&lens=domain&focus=task)。课程作品和共享样例 `official` 分开保存，既有知识仍需逐项核实。并行开发请先读 [TriMap 2.0 集成说明](docs/trimap-v2/INTEGRATION.md)。
 
+G65 节点和关系卡提供可选的 [问 Kimi](docs/kimi.md)。所有访客共用 50 次累计额度，可调整上限。未配置密钥时仍可浏览图谱。
+
 ## 交互概念
 
 | 概念 | 在项目中的含义 |

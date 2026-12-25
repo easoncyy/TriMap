@@ -1,3 +1,4 @@
+import {readUsage, takeCall} from './kimi/quota';
 import {course,courseIdentity} from '../lib/course';
 import {courseSeed} from '../content/registry';
 import 'server-only';
@@ -43,3 +44,10 @@ export function updateMetadata(id:string,title:string,description:string,ownerNa
 export async function readStore(id='official'):Promise<Store>{const row=atlasRecord(id);if(!row)throw Error('图谱不存在');return JSON.parse(row.state);}
 // A synchronous transaction keeps each read/modify/write cycle atomic.
 export async function updateStore<T>(fn:(s:Store)=>T,id='official'):Promise<T>{const c=db();c.exec('BEGIN IMMEDIATE');try{const row=atlasRecord(id);if(!row)throw Error('图谱不存在');const state:Store=JSON.parse(row.state);const result=fn(state);c.prepare('UPDATE atlases SET state=?,updated_at=? WHERE id=?').run(JSON.stringify(state),new Date().toISOString(),id);c.exec('COMMIT');return result;}catch(e){c.exec('ROLLBACK');throw e;}}
+
+export function readKimiUsage() {
+  return db().prepare(readUsage).get() as {value:string} | undefined;
+}
+export function reserveKimiCall(limit: number) {
+  return db().prepare(takeCall).get(limit, limit) as {value:string} | undefined;
+}

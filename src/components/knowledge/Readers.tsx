@@ -1,10 +1,11 @@
 'use client';
+import type { AskKimi } from '../kimi/AskKimi';
 import { useId, useState, type ReactNode } from 'react';
 import type { Reference } from '../../lib/model';
 import { safeHref, type Study, type Visit } from '../research/study';
 import type { Media, StudyNode, StudyEdge } from '../research/catalog';
 
-export type Navigation = { study: Study; onVisit: (v: Visit, region?: string[]) => void };
+export type Navigation = { Assistant?: typeof AskKimi; study: Study; onVisit: (v: Visit, region?: string[]) => void };
 export function Source({ value, children }: { value: string; children?: ReactNode }) {
   const href = safeHref(value, true);
   return href ? (
@@ -304,6 +305,7 @@ export function KnowledgeReader({
           {citations(overview?.referenceIds)}
         </Section>
       )}
+      {nav.Assistant && <nav.Assistant key={n.id} kind="node" id={n.id} onVisit={nav.onVisit} />}
       {caseNotes[n.id] && (
         <Section title="G65 的理解 · 桌面抓放">
           <p>{caseNotes[n.id]}</p>
@@ -379,6 +381,7 @@ export function RelationReader({ edge: e, ...nav }: { edge: StudyEdge } & Naviga
       <Section title="为什么相关">
         <p>{e.reason || '尚未填写关系说明'}</p>
       </Section>
+      {nav.Assistant && <nav.Assistant key={e.id} kind="relation" id={e.id} onVisit={nav.onVisit} />}
       <TextList title="机制解释" items={e.mechanism ? [e.mechanism] : []} />
       <TextList title="成立条件" items={e.conditions} />
       <TextList title="局限性" items={e.limitations} />
